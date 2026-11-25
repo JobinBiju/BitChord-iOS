@@ -1,0 +1,1068 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		057DB38307184EBF9C7DD409 /* MusicBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D4FF24FA49F6C4BCF25698A /* MusicBackup.swift */; };
+		0738DF1D1826AC2F05C4FF6E /* Audio in Resources */ = {isa = PBXBuildFile; fileRef = E626FEE2A2A7E1D98B17CE3C /* Audio */; };
+		089531D66FD6120BD741E24C /* YouTubeAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6FB33A732AC201B34D90C17 /* YouTubeAccount.swift */; };
+		08CD55B376A3F8747EEEA947 /* CoreChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0FD06243C9A3F8209094E2E /* CoreChecks.swift */; };
+		09663875E2A4E94FB83CC71D /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = 28B3C27374163D3BE3E5012C /* Fixtures */; };
+		0C4EF159320AC53336484920 /* YouTubeCipher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000DD76B26F27EB3526C41 /* YouTubeCipher.swift */; };
+		11789BFFE007ABFE62EA4B8C /* MusicScriptRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE170210B58FB074FFC95E6A /* MusicScriptRuntime.swift */; };
+		1712A7A01FE26FCF34B43E14 /* YouTubeConnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F02EDC37FBF2A4C3FC180F /* YouTubeConnectionView.swift */; };
+		1843DE2414BD64689709EDF7 /* YouTubeChallengeScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85479A2E744FFFA8D72B9206 /* YouTubeChallengeScript.swift */; };
+		19978908EC2076AB305A06A8 /* MusicSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C130EFD6F3EEB13B6F9311EC /* MusicSettingsView.swift */; };
+		1C5DC52E83296E2B2DBBA93F /* YouTubePoToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FEC7CFAA063C3DA6FDFE6AC /* YouTubePoToken.swift */; };
+		1CA1013E9E9A81A6C6ECD890 /* MusicEqualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BD6E3D2FC3F1E09AFA1049 /* MusicEqualizerView.swift */; };
+		1D3B425CCFBE0812FC1A9F94 /* MusicDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA99594E81176D0DDAE41C50 /* MusicDownloads.swift */; };
+		21CC6FE67509E9F548FF284C /* MusicTrackMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 022C58E70B753C8BF2CB5018 /* MusicTrackMatcher.swift */; };
+		234804FAAA33E62AC3E34B6F /* SpotifyPlaylistImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC122A3FCA9F1BC6BB86931 /* SpotifyPlaylistImport.swift */; };
+		25361F6EE232E04A3365321E /* Artwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCCDC7BA8F34E0E718F41C5 /* Artwork.swift */; };
+		260A5193891EA806057125CD /* MusicBrowseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4E6305DCF7B239617DECB8 /* MusicBrowseViews.swift */; };
+		376D0799C049B12BAED71AB0 /* BitChordDSP.c in Sources */ = {isa = PBXBuildFile; fileRef = 0D72E2346255C652723DE229 /* BitChordDSP.c */; };
+		3801C025C05C66CBF0ACF212 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 118F094DE218191AF1AE3BC0 /* Assets.xcassets */; };
+		3F45ABC5742601863CBEA38F /* YouTubeMusicStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188F0DD3405C106772949C40 /* YouTubeMusicStore.swift */; };
+		3F8B80B43491CC07A010FB38 /* YouTubeMusicSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25DEF2BF83AC269C86470681 /* YouTubeMusicSession.swift */; };
+		410CDEDF46EF09841ADF53D2 /* YouTubeStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CA26C691061B0E9A3725BA5 /* YouTubeStream.swift */; };
+		48EDDA730E491FD039C765C6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAB9041E441519A586711FB0 /* ContentView.swift */; };
+		493D0FA7CC2A8CC3B419989E /* MusicStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1F96F7C4930ED88EDAC9DD /* MusicStore.swift */; };
+		496A1F10A03A8129C45C7266 /* PlayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B5E00A937139067FB4695EC /* PlayerViews.swift */; };
+		49FDD13FCB0FE7FCC59978E8 /* YouTubeMusicClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D9A94C05B10C8403D4B548 /* YouTubeMusicClient.swift */; };
+		4B5267A6F1E682CCCE282B10 /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EBA1D7D61EB11208A2D819B /* AppMain.swift */; };
+		4C8A7F9503434DAEF481C981 /* Audio in Resources */ = {isa = PBXBuildFile; fileRef = E626FEE2A2A7E1D98B17CE3C /* Audio */; };
+		4C978EA5AE31AE11AE2B6206 /* MusicPlaylistOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B68D736DD3F13DB638D1629 /* MusicPlaylistOrder.swift */; };
+		4CE9F023746B8B9D0DEB0FF9 /* MusicPlaylistOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B68D736DD3F13DB638D1629 /* MusicPlaylistOrder.swift */; };
+		4F8017EF1F1A3F8264BDF4B3 /* FixtureCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFBDBD332BFEA25B7829D17 /* FixtureCatalog.swift */; };
+		513DD1B5DBAB3649806785A0 /* YouTubeAccountChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48F38B5317E5BEB3F9288E85 /* YouTubeAccountChecks.swift */; };
+		5655CEBC9FF279C9BAF49735 /* YouTubeStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CA26C691061B0E9A3725BA5 /* YouTubeStream.swift */; };
+		5AE94AB093A097AFC2A38F2C /* DeviceScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CF4235FF43513A4B10E8E31 /* DeviceScreenshots.swift */; };
+		5E2C89E2967FD1C678D86520 /* YouTubeMusicModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A24AE3A2BB7BF979EC16FAF2 /* YouTubeMusicModels.swift */; };
+		600D7A49B68C9A9A6A6BB6B5 /* MusicEqualizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C44323E964204EDA150C38C /* MusicEqualizer.swift */; };
+		6238CF917C10324C8E1C5505 /* MusicSpotifyImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1DCBECC1675A5BD78AB6BDD /* MusicSpotifyImportView.swift */; };
+		62F82618A215CE6673F7E7AD /* YouTubeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99508D75BF0BF7B8187F1E60 /* YouTubeCatalog.swift */; };
+		6407F00EB9789AC0A3282F96 /* YouTubeCipher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4000DD76B26F27EB3526C41 /* YouTubeCipher.swift */; };
+		6836823FA5BF06A8D7A1E3A2 /* YouTubeMusicSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25DEF2BF83AC269C86470681 /* YouTubeMusicSession.swift */; };
+		68500187895FA459D0F24F79 /* MusicBrowseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4E6305DCF7B239617DECB8 /* MusicBrowseViews.swift */; };
+		6E7BC9D8F09098BC22690264 /* YouTubeMusicStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188F0DD3405C106772949C40 /* YouTubeMusicStore.swift */; };
+		764CE3F67A5D6C6997F15BDE /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD03C215543A262A7C6A39B /* CarPlaySceneDelegate.swift */; };
+		76E0087628183699C239BC22 /* YouTubeConnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F02EDC37FBF2A4C3FC180F /* YouTubeConnectionView.swift */; };
+		78EE5456967350F85D8E4545 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAB9041E441519A586711FB0 /* ContentView.swift */; };
+		7C199D4AA52CFD22E770FE13 /* MusicLibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C98424BD2527F3EEA5B028 /* MusicLibraryViews.swift */; };
+		7FEA32DDD67C2BEFBFC4CE82 /* MusicSpotifyImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1DCBECC1675A5BD78AB6BDD /* MusicSpotifyImportView.swift */; };
+		810670AEA4F73245AA07B195 /* MusicSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C130EFD6F3EEB13B6F9311EC /* MusicSettingsView.swift */; };
+		812972FB135F972AB1078296 /* Artwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCCDC7BA8F34E0E718F41C5 /* Artwork.swift */; };
+		81B14247413DBE0A4EF4AC02 /* YouTubeMusicClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D9A94C05B10C8403D4B548 /* YouTubeMusicClient.swift */; };
+		829647510B16CFC4F0BED789 /* MusicMixesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9E4F3A03B41DF40F7F511F /* MusicMixesPage.swift */; };
+		82F0E21D4EA85F19717091A8 /* YouTubeChallengeScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85479A2E744FFFA8D72B9206 /* YouTubeChallengeScript.swift */; };
+		8741A245C2814BE6A91D1898 /* MusicReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04B2737C811D17B02DE65186 /* MusicReplay.swift */; };
+		8B9C7E8074B063219AEB2B88 /* ImportedAudioMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E2BA8937CE7690089CDBA8 /* ImportedAudioMetadata.swift */; };
+		8EAA2219FEC305E8336109F1 /* ImportedAudioMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E2BA8937CE7690089CDBA8 /* ImportedAudioMetadata.swift */; };
+		8FDC1B1043500970E86F148F /* YouTubeAccountChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48F38B5317E5BEB3F9288E85 /* YouTubeAccountChecks.swift */; };
+		90E0A860D7ED26C9FAC816D7 /* MusicReplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FEBC955AE0C36F50F905ED5 /* MusicReplayView.swift */; };
+		9111DBB99449EB5CF00C892C /* MusicEqualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BD6E3D2FC3F1E09AFA1049 /* MusicEqualizerView.swift */; };
+		942BCF7EE390D1B6ABDE4D1A /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1A70684B0B6E47773F1509 /* Models.swift */; };
+		945C6E506ADB400B90B5F6A5 /* YouTubeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99508D75BF0BF7B8187F1E60 /* YouTubeCatalog.swift */; };
+		96A97D805EBD4812085EB6B2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 118F094DE218191AF1AE3BC0 /* Assets.xcassets */; };
+		995CA2A1D6AE1621827D6948 /* YouTubeMusicModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A24AE3A2BB7BF979EC16FAF2 /* YouTubeMusicModels.swift */; };
+		9A3839CE5975141D82E981DB /* MusicStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1F96F7C4930ED88EDAC9DD /* MusicStore.swift */; };
+		A300A669692DF9560F932076 /* PlayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B5E00A937139067FB4695EC /* PlayerViews.swift */; };
+		AEA033CD91126940140FD9A6 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = 28B3C27374163D3BE3E5012C /* Fixtures */; };
+		B406E0F612C69B33FC9F4036 /* YouTubePoToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FEC7CFAA063C3DA6FDFE6AC /* YouTubePoToken.swift */; };
+		B40E863602A96D4C03730A5A /* BitChordDSP.c in Sources */ = {isa = PBXBuildFile; fileRef = 0D72E2346255C652723DE229 /* BitChordDSP.c */; };
+		BCF1D5294A5F2C83B922A8B0 /* MusicLyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E617C7CCB4BA4C96D35F24D /* MusicLyrics.swift */; };
+		BCFAEA06198F478CF387FF25 /* BitChordMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 215FBB080E09221947912509 /* BitChordMark.swift */; };
+		C17AF985B27CC1DBB3C760AD /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EBA1D7D61EB11208A2D819B /* AppMain.swift */; };
+		C46E9FD37F6C2DA0DFA5969E /* MusicBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D4FF24FA49F6C4BCF25698A /* MusicBackup.swift */; };
+		C6E0498E7A5A764E457AFC23 /* MusicMixesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9E4F3A03B41DF40F7F511F /* MusicMixesPage.swift */; };
+		C7D77F267C615EC234EB3B8D /* MusicScriptRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE170210B58FB074FFC95E6A /* MusicScriptRuntime.swift */; };
+		CFFC434A4324D73D558082C5 /* MusicDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA99594E81176D0DDAE41C50 /* MusicDownloads.swift */; };
+		D373E808072BDB55CB1398DA /* FixtureCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFBDBD332BFEA25B7829D17 /* FixtureCatalog.swift */; };
+		D72096EFFFF925747B2FB7CC /* MusicLibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C98424BD2527F3EEA5B028 /* MusicLibraryViews.swift */; };
+		D81DA90AA83EE145C705171C /* YouTubeAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6FB33A732AC201B34D90C17 /* YouTubeAccount.swift */; };
+		D8BAC672CE379CDB1042D5D6 /* CatalogLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F402849A3CED43501A0965F /* CatalogLoadingView.swift */; };
+		DA305880E8DE5289CE013B67 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD03C215543A262A7C6A39B /* CarPlaySceneDelegate.swift */; };
+		E2D8815F7E4A44A459895749 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1A70684B0B6E47773F1509 /* Models.swift */; };
+		EE65D9EEB4EB4B932AB29137 /* BitChordMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 215FBB080E09221947912509 /* BitChordMark.swift */; };
+		EE838D464770311F6E01FF71 /* MusicReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04B2737C811D17B02DE65186 /* MusicReplay.swift */; };
+		F3617F2F1D57FD3595813DA3 /* CatalogLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F402849A3CED43501A0965F /* CatalogLoadingView.swift */; };
+		F49998BD424B9E3948B64F9D /* SpotifyPlaylistImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC122A3FCA9F1BC6BB86931 /* SpotifyPlaylistImport.swift */; };
+		F4EE14CE29342BDA0031BD86 /* MusicReplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FEBC955AE0C36F50F905ED5 /* MusicReplayView.swift */; };
+		F83B7DAE9A491B7E5C5CF9DA /* CoreChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0FD06243C9A3F8209094E2E /* CoreChecks.swift */; };
+		F8C89E0D438E2E9D596463B4 /* MusicLyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E617C7CCB4BA4C96D35F24D /* MusicLyrics.swift */; };
+		FBACBE08CAFB05E01097602E /* MusicTrackMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 022C58E70B753C8BF2CB5018 /* MusicTrackMatcher.swift */; };
+		FCF4E3019F3A739982D307CC /* MusicEqualizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C44323E964204EDA150C38C /* MusicEqualizer.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F2A44584761FF79F8E4ED2D3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B9620F8C6EBD57159C529068 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C97EEDF1FA039DA0345B3BC6;
+			remoteInfo = BitChord;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		022C58E70B753C8BF2CB5018 /* MusicTrackMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicTrackMatcher.swift; sourceTree = "<group>"; };
+		04B2737C811D17B02DE65186 /* MusicReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicReplay.swift; sourceTree = "<group>"; };
+		0B68D736DD3F13DB638D1629 /* MusicPlaylistOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlaylistOrder.swift; sourceTree = "<group>"; };
+		0D72E2346255C652723DE229 /* BitChordDSP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = BitChordDSP.c; sourceTree = "<group>"; };
+		118F094DE218191AF1AE3BC0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		188F0DD3405C106772949C40 /* YouTubeMusicStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeMusicStore.swift; sourceTree = "<group>"; };
+		1B5E00A937139067FB4695EC /* PlayerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerViews.swift; sourceTree = "<group>"; };
+		1C9E4F3A03B41DF40F7F511F /* MusicMixesPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicMixesPage.swift; sourceTree = "<group>"; };
+		215FBB080E09221947912509 /* BitChordMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitChordMark.swift; sourceTree = "<group>"; };
+		25DEF2BF83AC269C86470681 /* YouTubeMusicSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeMusicSession.swift; sourceTree = "<group>"; };
+		28B3C27374163D3BE3E5012C /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fixtures; path = Tests/Fixtures; sourceTree = SOURCE_ROOT; };
+		3FEBC955AE0C36F50F905ED5 /* MusicReplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicReplayView.swift; sourceTree = "<group>"; };
+		48F38B5317E5BEB3F9288E85 /* YouTubeAccountChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeAccountChecks.swift; sourceTree = "<group>"; };
+		4CF4235FF43513A4B10E8E31 /* DeviceScreenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceScreenshots.swift; sourceTree = "<group>"; };
+		4D1A70684B0B6E47773F1509 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		5FCCDC7BA8F34E0E718F41C5 /* Artwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Artwork.swift; sourceTree = "<group>"; };
+		6167ED58909517E5F6D43136 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
+		69C2DE2ADC7F94A1B296E634 /* BitChord.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BitChord.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6E1E84593BDB675FF6194FE0 /* BitChordScreenshots.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BitChordScreenshots.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6F402849A3CED43501A0965F /* CatalogLoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogLoadingView.swift; sourceTree = "<group>"; };
+		6FEC7CFAA063C3DA6FDFE6AC /* YouTubePoToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubePoToken.swift; sourceTree = "<group>"; };
+		74D9A94C05B10C8403D4B548 /* YouTubeMusicClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeMusicClient.swift; sourceTree = "<group>"; };
+		75E2BA8937CE7690089CDBA8 /* ImportedAudioMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportedAudioMetadata.swift; sourceTree = "<group>"; };
+		7E617C7CCB4BA4C96D35F24D /* MusicLyrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicLyrics.swift; sourceTree = "<group>"; };
+		7EBA1D7D61EB11208A2D819B /* AppMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMain.swift; sourceTree = "<group>"; };
+		85479A2E744FFFA8D72B9206 /* YouTubeChallengeScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeChallengeScript.swift; sourceTree = "<group>"; };
+		89BD6E3D2FC3F1E09AFA1049 /* MusicEqualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicEqualizerView.swift; sourceTree = "<group>"; };
+		99508D75BF0BF7B8187F1E60 /* YouTubeCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeCatalog.swift; sourceTree = "<group>"; };
+		9AC122A3FCA9F1BC6BB86931 /* SpotifyPlaylistImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyPlaylistImport.swift; sourceTree = "<group>"; };
+		9AEAECDE0021A98DBD4843C3 /* BitChord.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BitChord.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9C44323E964204EDA150C38C /* MusicEqualizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicEqualizer.swift; sourceTree = "<group>"; };
+		9C4E6305DCF7B239617DECB8 /* MusicBrowseViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBrowseViews.swift; sourceTree = "<group>"; };
+		9CA26C691061B0E9A3725BA5 /* YouTubeStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeStream.swift; sourceTree = "<group>"; };
+		9D4FF24FA49F6C4BCF25698A /* MusicBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBackup.swift; sourceTree = "<group>"; };
+		A0FD06243C9A3F8209094E2E /* CoreChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreChecks.swift; sourceTree = "<group>"; };
+		A1DCBECC1675A5BD78AB6BDD /* MusicSpotifyImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicSpotifyImportView.swift; sourceTree = "<group>"; };
+		A24AE3A2BB7BF979EC16FAF2 /* YouTubeMusicModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeMusicModels.swift; sourceTree = "<group>"; };
+		AA99594E81176D0DDAE41C50 /* MusicDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicDownloads.swift; sourceTree = "<group>"; };
+		C130EFD6F3EEB13B6F9311EC /* MusicSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicSettingsView.swift; sourceTree = "<group>"; };
+		CA1F96F7C4930ED88EDAC9DD /* MusicStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicStore.swift; sourceTree = "<group>"; };
+		CAB9041E441519A586711FB0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		CDFBDBD332BFEA25B7829D17 /* FixtureCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixtureCatalog.swift; sourceTree = "<group>"; };
+		CE170210B58FB074FFC95E6A /* MusicScriptRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicScriptRuntime.swift; sourceTree = "<group>"; };
+		D6C98424BD2527F3EEA5B028 /* MusicLibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicLibraryViews.swift; sourceTree = "<group>"; };
+		D8F02EDC37FBF2A4C3FC180F /* YouTubeConnectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeConnectionView.swift; sourceTree = "<group>"; };
+		E626FEE2A2A7E1D98B17CE3C /* Audio */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Audio; path = Resources/Audio; sourceTree = SOURCE_ROOT; };
+		E6FB33A732AC201B34D90C17 /* YouTubeAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeAccount.swift; sourceTree = "<group>"; };
+		ECD03C215543A262A7C6A39B /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		F36C9A785F7126EB278DD746 /* BitChordDSP.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BitChordDSP.h; sourceTree = "<group>"; };
+		F4000DD76B26F27EB3526C41 /* YouTubeCipher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeCipher.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		2B21B9B5CDB5F1787F6CDA88 /* BitChord */ = {
+			isa = PBXGroup;
+			children = (
+				7EBA1D7D61EB11208A2D819B /* AppMain.swift */,
+				5FCCDC7BA8F34E0E718F41C5 /* Artwork.swift */,
+				215FBB080E09221947912509 /* BitChordMark.swift */,
+				ECD03C215543A262A7C6A39B /* CarPlaySceneDelegate.swift */,
+				6F402849A3CED43501A0965F /* CatalogLoadingView.swift */,
+				CAB9041E441519A586711FB0 /* ContentView.swift */,
+				A0FD06243C9A3F8209094E2E /* CoreChecks.swift */,
+				CDFBDBD332BFEA25B7829D17 /* FixtureCatalog.swift */,
+				75E2BA8937CE7690089CDBA8 /* ImportedAudioMetadata.swift */,
+				4D1A70684B0B6E47773F1509 /* Models.swift */,
+				9D4FF24FA49F6C4BCF25698A /* MusicBackup.swift */,
+				9C4E6305DCF7B239617DECB8 /* MusicBrowseViews.swift */,
+				AA99594E81176D0DDAE41C50 /* MusicDownloads.swift */,
+				9C44323E964204EDA150C38C /* MusicEqualizer.swift */,
+				89BD6E3D2FC3F1E09AFA1049 /* MusicEqualizerView.swift */,
+				D6C98424BD2527F3EEA5B028 /* MusicLibraryViews.swift */,
+				7E617C7CCB4BA4C96D35F24D /* MusicLyrics.swift */,
+				1C9E4F3A03B41DF40F7F511F /* MusicMixesPage.swift */,
+				0B68D736DD3F13DB638D1629 /* MusicPlaylistOrder.swift */,
+				04B2737C811D17B02DE65186 /* MusicReplay.swift */,
+				3FEBC955AE0C36F50F905ED5 /* MusicReplayView.swift */,
+				CE170210B58FB074FFC95E6A /* MusicScriptRuntime.swift */,
+				C130EFD6F3EEB13B6F9311EC /* MusicSettingsView.swift */,
+				A1DCBECC1675A5BD78AB6BDD /* MusicSpotifyImportView.swift */,
+				CA1F96F7C4930ED88EDAC9DD /* MusicStore.swift */,
+				022C58E70B753C8BF2CB5018 /* MusicTrackMatcher.swift */,
+				1B5E00A937139067FB4695EC /* PlayerViews.swift */,
+				9AC122A3FCA9F1BC6BB86931 /* SpotifyPlaylistImport.swift */,
+				E6FB33A732AC201B34D90C17 /* YouTubeAccount.swift */,
+				48F38B5317E5BEB3F9288E85 /* YouTubeAccountChecks.swift */,
+				99508D75BF0BF7B8187F1E60 /* YouTubeCatalog.swift */,
+				85479A2E744FFFA8D72B9206 /* YouTubeChallengeScript.swift */,
+				F4000DD76B26F27EB3526C41 /* YouTubeCipher.swift */,
+				D8F02EDC37FBF2A4C3FC180F /* YouTubeConnectionView.swift */,
+				74D9A94C05B10C8403D4B548 /* YouTubeMusicClient.swift */,
+				A24AE3A2BB7BF979EC16FAF2 /* YouTubeMusicModels.swift */,
+				25DEF2BF83AC269C86470681 /* YouTubeMusicSession.swift */,
+				188F0DD3405C106772949C40 /* YouTubeMusicStore.swift */,
+				6FEC7CFAA063C3DA6FDFE6AC /* YouTubePoToken.swift */,
+				9CA26C691061B0E9A3725BA5 /* YouTubeStream.swift */,
+			);
+			name = BitChord;
+			path = Sources/BitChord;
+			sourceTree = "<group>";
+		};
+		53B4488B22A0536B2E6679D9 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				118F094DE218191AF1AE3BC0 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		6EF5864EECD1E6B6980EF3EB /* DeviceScreenshots */ = {
+			isa = PBXGroup;
+			children = (
+				4CF4235FF43513A4B10E8E31 /* DeviceScreenshots.swift */,
+			);
+			name = DeviceScreenshots;
+			path = Tests/DeviceScreenshots;
+			sourceTree = "<group>";
+		};
+		9D38B4FE97981AD84E5C1EEA /* AudioDSP */ = {
+			isa = PBXGroup;
+			children = (
+				0D72E2346255C652723DE229 /* BitChordDSP.c */,
+				F36C9A785F7126EB278DD746 /* BitChordDSP.h */,
+				6167ED58909517E5F6D43136 /* module.modulemap */,
+			);
+			name = AudioDSP;
+			path = Sources/AudioDSP;
+			sourceTree = "<group>";
+		};
+		C605E1B36BA1D3515150C8EC /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				69C2DE2ADC7F94A1B296E634 /* BitChord.app */,
+				9AEAECDE0021A98DBD4843C3 /* BitChord.app */,
+				6E1E84593BDB675FF6194FE0 /* BitChordScreenshots.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CC073F11989EB768D746FD16 = {
+			isa = PBXGroup;
+			children = (
+				E626FEE2A2A7E1D98B17CE3C /* Audio */,
+				28B3C27374163D3BE3E5012C /* Fixtures */,
+				9D38B4FE97981AD84E5C1EEA /* AudioDSP */,
+				2B21B9B5CDB5F1787F6CDA88 /* BitChord */,
+				6EF5864EECD1E6B6980EF3EB /* DeviceScreenshots */,
+				53B4488B22A0536B2E6679D9 /* Resources */,
+				C605E1B36BA1D3515150C8EC /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0B69EE7893855D33327DF568 /* BitChordScreenshots */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4518A1FEEDAB750545FC39A7 /* Build configuration list for PBXNativeTarget "BitChordScreenshots" */;
+			buildPhases = (
+				5C70078729D5BB9651968BBC /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2CC5434B459E6B18EFA4DD58 /* PBXTargetDependency */,
+			);
+			name = BitChordScreenshots;
+			packageProductDependencies = (
+			);
+			productName = BitChordScreenshots;
+			productReference = 6E1E84593BDB675FF6194FE0 /* BitChordScreenshots.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		B31517D98ADBB5A2EC389E4C /* BitChordMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D563514BE38040987274A831 /* Build configuration list for PBXNativeTarget "BitChordMac" */;
+			buildPhases = (
+				025803A14D77D40A458C7D75 /* Sources */,
+				A1E91E78CBEB2E352524DA6B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BitChordMac;
+			packageProductDependencies = (
+			);
+			productName = BitChordMac;
+			productReference = 9AEAECDE0021A98DBD4843C3 /* BitChord.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C97EEDF1FA039DA0345B3BC6 /* BitChord */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 46C66E0D9AB6BA584D95B02E /* Build configuration list for PBXNativeTarget "BitChord" */;
+			buildPhases = (
+				2B4A37411655AB562FD087E9 /* Sources */,
+				B99127896E5EC763EDD66157 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BitChord;
+			packageProductDependencies = (
+			);
+			productName = BitChord;
+			productReference = 69C2DE2ADC7F94A1B296E634 /* BitChord.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B9620F8C6EBD57159C529068 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					0B69EE7893855D33327DF568 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = C97EEDF1FA039DA0345B3BC6;
+					};
+					B31517D98ADBB5A2EC389E4C = {
+						DevelopmentTeam = 792L89JQN6;
+						ProvisioningStyle = Automatic;
+					};
+					C97EEDF1FA039DA0345B3BC6 = {
+						DevelopmentTeam = 792L89JQN6;
+					};
+				};
+			};
+			buildConfigurationList = 6DD0AE28AC99C9AAC3CF8F2A /* Build configuration list for PBXProject "BitChord" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = CC073F11989EB768D746FD16;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C605E1B36BA1D3515150C8EC /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C97EEDF1FA039DA0345B3BC6 /* BitChord */,
+				0B69EE7893855D33327DF568 /* BitChordScreenshots */,
+				B31517D98ADBB5A2EC389E4C /* BitChordMac */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1E91E78CBEB2E352524DA6B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3801C025C05C66CBF0ACF212 /* Assets.xcassets in Resources */,
+				4C8A7F9503434DAEF481C981 /* Audio in Resources */,
+				AEA033CD91126940140FD9A6 /* Fixtures in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B99127896E5EC763EDD66157 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				96A97D805EBD4812085EB6B2 /* Assets.xcassets in Resources */,
+				0738DF1D1826AC2F05C4FF6E /* Audio in Resources */,
+				09663875E2A4E94FB83CC71D /* Fixtures in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		025803A14D77D40A458C7D75 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4B5267A6F1E682CCCE282B10 /* AppMain.swift in Sources */,
+				812972FB135F972AB1078296 /* Artwork.swift in Sources */,
+				376D0799C049B12BAED71AB0 /* BitChordDSP.c in Sources */,
+				BCFAEA06198F478CF387FF25 /* BitChordMark.swift in Sources */,
+				764CE3F67A5D6C6997F15BDE /* CarPlaySceneDelegate.swift in Sources */,
+				F3617F2F1D57FD3595813DA3 /* CatalogLoadingView.swift in Sources */,
+				78EE5456967350F85D8E4545 /* ContentView.swift in Sources */,
+				08CD55B376A3F8747EEEA947 /* CoreChecks.swift in Sources */,
+				4F8017EF1F1A3F8264BDF4B3 /* FixtureCatalog.swift in Sources */,
+				8B9C7E8074B063219AEB2B88 /* ImportedAudioMetadata.swift in Sources */,
+				942BCF7EE390D1B6ABDE4D1A /* Models.swift in Sources */,
+				057DB38307184EBF9C7DD409 /* MusicBackup.swift in Sources */,
+				260A5193891EA806057125CD /* MusicBrowseViews.swift in Sources */,
+				1D3B425CCFBE0812FC1A9F94 /* MusicDownloads.swift in Sources */,
+				600D7A49B68C9A9A6A6BB6B5 /* MusicEqualizer.swift in Sources */,
+				9111DBB99449EB5CF00C892C /* MusicEqualizerView.swift in Sources */,
+				7C199D4AA52CFD22E770FE13 /* MusicLibraryViews.swift in Sources */,
+				F8C89E0D438E2E9D596463B4 /* MusicLyrics.swift in Sources */,
+				829647510B16CFC4F0BED789 /* MusicMixesPage.swift in Sources */,
+				4CE9F023746B8B9D0DEB0FF9 /* MusicPlaylistOrder.swift in Sources */,
+				EE838D464770311F6E01FF71 /* MusicReplay.swift in Sources */,
+				90E0A860D7ED26C9FAC816D7 /* MusicReplayView.swift in Sources */,
+				11789BFFE007ABFE62EA4B8C /* MusicScriptRuntime.swift in Sources */,
+				19978908EC2076AB305A06A8 /* MusicSettingsView.swift in Sources */,
+				6238CF917C10324C8E1C5505 /* MusicSpotifyImportView.swift in Sources */,
+				9A3839CE5975141D82E981DB /* MusicStore.swift in Sources */,
+				FBACBE08CAFB05E01097602E /* MusicTrackMatcher.swift in Sources */,
+				A300A669692DF9560F932076 /* PlayerViews.swift in Sources */,
+				F49998BD424B9E3948B64F9D /* SpotifyPlaylistImport.swift in Sources */,
+				D81DA90AA83EE145C705171C /* YouTubeAccount.swift in Sources */,
+				8FDC1B1043500970E86F148F /* YouTubeAccountChecks.swift in Sources */,
+				945C6E506ADB400B90B5F6A5 /* YouTubeCatalog.swift in Sources */,
+				82F0E21D4EA85F19717091A8 /* YouTubeChallengeScript.swift in Sources */,
+				6407F00EB9789AC0A3282F96 /* YouTubeCipher.swift in Sources */,
+				1712A7A01FE26FCF34B43E14 /* YouTubeConnectionView.swift in Sources */,
+				49FDD13FCB0FE7FCC59978E8 /* YouTubeMusicClient.swift in Sources */,
+				995CA2A1D6AE1621827D6948 /* YouTubeMusicModels.swift in Sources */,
+				3F8B80B43491CC07A010FB38 /* YouTubeMusicSession.swift in Sources */,
+				3F45ABC5742601863CBEA38F /* YouTubeMusicStore.swift in Sources */,
+				1C5DC52E83296E2B2DBBA93F /* YouTubePoToken.swift in Sources */,
+				410CDEDF46EF09841ADF53D2 /* YouTubeStream.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B4A37411655AB562FD087E9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C17AF985B27CC1DBB3C760AD /* AppMain.swift in Sources */,
+				25361F6EE232E04A3365321E /* Artwork.swift in Sources */,
+				B40E863602A96D4C03730A5A /* BitChordDSP.c in Sources */,
+				EE65D9EEB4EB4B932AB29137 /* BitChordMark.swift in Sources */,
+				DA305880E8DE5289CE013B67 /* CarPlaySceneDelegate.swift in Sources */,
+				D8BAC672CE379CDB1042D5D6 /* CatalogLoadingView.swift in Sources */,
+				48EDDA730E491FD039C765C6 /* ContentView.swift in Sources */,
+				F83B7DAE9A491B7E5C5CF9DA /* CoreChecks.swift in Sources */,
+				D373E808072BDB55CB1398DA /* FixtureCatalog.swift in Sources */,
+				8EAA2219FEC305E8336109F1 /* ImportedAudioMetadata.swift in Sources */,
+				E2D8815F7E4A44A459895749 /* Models.swift in Sources */,
+				C46E9FD37F6C2DA0DFA5969E /* MusicBackup.swift in Sources */,
+				68500187895FA459D0F24F79 /* MusicBrowseViews.swift in Sources */,
+				CFFC434A4324D73D558082C5 /* MusicDownloads.swift in Sources */,
+				FCF4E3019F3A739982D307CC /* MusicEqualizer.swift in Sources */,
+				1CA1013E9E9A81A6C6ECD890 /* MusicEqualizerView.swift in Sources */,
+				D72096EFFFF925747B2FB7CC /* MusicLibraryViews.swift in Sources */,
+				BCF1D5294A5F2C83B922A8B0 /* MusicLyrics.swift in Sources */,
+				C6E0498E7A5A764E457AFC23 /* MusicMixesPage.swift in Sources */,
+				4C978EA5AE31AE11AE2B6206 /* MusicPlaylistOrder.swift in Sources */,
+				8741A245C2814BE6A91D1898 /* MusicReplay.swift in Sources */,
+				F4EE14CE29342BDA0031BD86 /* MusicReplayView.swift in Sources */,
+				C7D77F267C615EC234EB3B8D /* MusicScriptRuntime.swift in Sources */,
+				810670AEA4F73245AA07B195 /* MusicSettingsView.swift in Sources */,
+				7FEA32DDD67C2BEFBFC4CE82 /* MusicSpotifyImportView.swift in Sources */,
+				493D0FA7CC2A8CC3B419989E /* MusicStore.swift in Sources */,
+				21CC6FE67509E9F548FF284C /* MusicTrackMatcher.swift in Sources */,
+				496A1F10A03A8129C45C7266 /* PlayerViews.swift in Sources */,
+				234804FAAA33E62AC3E34B6F /* SpotifyPlaylistImport.swift in Sources */,
+				089531D66FD6120BD741E24C /* YouTubeAccount.swift in Sources */,
+				513DD1B5DBAB3649806785A0 /* YouTubeAccountChecks.swift in Sources */,
+				62F82618A215CE6673F7E7AD /* YouTubeCatalog.swift in Sources */,
+				1843DE2414BD64689709EDF7 /* YouTubeChallengeScript.swift in Sources */,
+				0C4EF159320AC53336484920 /* YouTubeCipher.swift in Sources */,
+				76E0087628183699C239BC22 /* YouTubeConnectionView.swift in Sources */,
+				81B14247413DBE0A4EF4AC02 /* YouTubeMusicClient.swift in Sources */,
+				5E2C89E2967FD1C678D86520 /* YouTubeMusicModels.swift in Sources */,
+				6836823FA5BF06A8D7A1E3A2 /* YouTubeMusicSession.swift in Sources */,
+				6E7BC9D8F09098BC22690264 /* YouTubeMusicStore.swift in Sources */,
+				B406E0F612C69B33FC9F4036 /* YouTubePoToken.swift in Sources */,
+				5655CEBC9FF279C9BAF49735 /* YouTubeStream.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5C70078729D5BB9651968BBC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5AE94AB093A097AFC2A38F2C /* DeviceScreenshots.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2CC5434B459E6B18EFA4DD58 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C97EEDF1FA039DA0345B3BC6 /* BitChord */;
+			targetProxy = F2A44584761FF79F8E4ED2D3 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		06FD9C364300A4C40130FEC6 /* CarPlayRelease */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = studio.cadence.player.screenshots;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BitChord;
+			};
+			name = CarPlayRelease;
+		};
+		1311420D1F47CB6B1EB26570 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				INFOPLIST_FILE = ".build/iOS-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
+				INFOPLIST_KEY_UIBackgroundModes = audio;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.jobin.cadence;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		13B88EA5E4C61323C4DA305C /* CarPlayRelease */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Sources/AudioDSP";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = CarPlayRelease;
+		};
+		1EDDD4B09F2C2C55CA31AD4C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Sources/AudioDSP";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		64FF737EFA5D5FDE9FF1C54D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = studio.cadence.player.screenshots;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BitChord;
+			};
+			name = Release;
+		};
+		6CB96957DAFF2ABF6AABFCA5 /* CarPlayDebug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/MacInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = studio.cadence.player;
+				PRODUCT_NAME = BitChord;
+				SDKROOT = macosx;
+			};
+			name = CarPlayDebug;
+		};
+		77464AC06E93A8AA67F8A5FB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Sources/AudioDSP";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		7E1C77578FCA2F9AE080B94F /* CarPlayDebug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "Resources/BitChord-CarPlay.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				INFOPLIST_FILE = ".build/iOS-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
+				INFOPLIST_KEY_UIBackgroundModes = audio;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.jobin.cadence;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = CarPlayDebug;
+		};
+		7F259EFDFABAA246E3CD5872 /* CarPlayDebug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = studio.cadence.player.screenshots;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BitChord;
+			};
+			name = CarPlayDebug;
+		};
+		81D176A192720A5CDE0EA9C5 /* CarPlayDebug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Sources/AudioDSP";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = CarPlayDebug;
+		};
+		AA2761339F554623C7986D39 /* CarPlayRelease */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "Resources/BitChord-CarPlay.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				INFOPLIST_FILE = ".build/iOS-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
+				INFOPLIST_KEY_UIBackgroundModes = audio;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.jobin.cadence;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = CarPlayRelease;
+		};
+		B7815EB2F907AC27B37CC838 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/MacInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = studio.cadence.player;
+				PRODUCT_NAME = BitChord;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		BC9CE26951243A55A940F84B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = studio.cadence.player.screenshots;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BitChord;
+			};
+			name = Debug;
+		};
+		D792C62627DA763C318271EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/MacInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = studio.cadence.player;
+				PRODUCT_NAME = BitChord;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		E632B06ECFE196FAD87CEC83 /* CarPlayRelease */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/MacInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = studio.cadence.player;
+				PRODUCT_NAME = BitChord;
+				SDKROOT = macosx;
+			};
+			name = CarPlayRelease;
+		};
+		F40756F0B594C30E2466A7F2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 792L89JQN6;
+				INFOPLIST_FILE = ".build/iOS-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
+				INFOPLIST_KEY_UIBackgroundModes = audio;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.jobin.cadence;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4518A1FEEDAB750545FC39A7 /* Build configuration list for PBXNativeTarget "BitChordScreenshots" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7F259EFDFABAA246E3CD5872 /* CarPlayDebug */,
+				06FD9C364300A4C40130FEC6 /* CarPlayRelease */,
+				BC9CE26951243A55A940F84B /* Debug */,
+				64FF737EFA5D5FDE9FF1C54D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = CarPlayDebug;
+		};
+		46C66E0D9AB6BA584D95B02E /* Build configuration list for PBXNativeTarget "BitChord" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E1C77578FCA2F9AE080B94F /* CarPlayDebug */,
+				AA2761339F554623C7986D39 /* CarPlayRelease */,
+				1311420D1F47CB6B1EB26570 /* Debug */,
+				F40756F0B594C30E2466A7F2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = CarPlayDebug;
+		};
+		6DD0AE28AC99C9AAC3CF8F2A /* Build configuration list for PBXProject "BitChord" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				81D176A192720A5CDE0EA9C5 /* CarPlayDebug */,
+				13B88EA5E4C61323C4DA305C /* CarPlayRelease */,
+				1EDDD4B09F2C2C55CA31AD4C /* Debug */,
+				77464AC06E93A8AA67F8A5FB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = CarPlayDebug;
+		};
+		D563514BE38040987274A831 /* Build configuration list for PBXNativeTarget "BitChordMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6CB96957DAFF2ABF6AABFCA5 /* CarPlayDebug */,
+				E632B06ECFE196FAD87CEC83 /* CarPlayRelease */,
+				D792C62627DA763C318271EA /* Debug */,
+				B7815EB2F907AC27B37CC838 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = CarPlayDebug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B9620F8C6EBD57159C529068 /* Project object */;
+}

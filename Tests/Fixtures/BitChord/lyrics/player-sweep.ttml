@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original synthetic text and timing for the bundled 36-second audio fixture. -->
+<tt xmlns="http://www.w3.org/ns/ttml"><body><div>
+  <p begin="0s" end="6s"><span begin="0s" end="1.2s">Follow</span> <span begin="1.2s" end="2s">the</span> <span begin="2s" end="6s">light</span></p>
+  <p begin="6s" end="12s"><span begin="6s" end="8s">Let</span> <span begin="8s" end="9s">the</span> <span begin="9s" end="12s">colors flow</span></p>
+  <p begin="12s" end="18s"><span begin="12s" end="14s">Every</span> <span begin="14s" end="16s">little</span> <span begin="16s" end="18s">moment</span></p>
+  <p begin="18s" end="24s"><span begin="18s" end="21s">Finds</span> <span begin="21s" end="22s">a</span> <span begin="22s" end="24s">home</span></p>
+  <p begin="24s" end="30s"><span begin="24s" end="26s">Hold</span> <span begin="26s" end="28s">this</span> <span begin="28s" end="30s">note</span></p>
+  <p begin="30s" end="36s"><span begin="30s" end="32s">Then</span> <span begin="32s" end="34s">let it</span> <span begin="34s" end="36s">go</span></p>
+</div></body></tt>

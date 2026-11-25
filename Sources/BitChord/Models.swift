@@ -1,0 +1,185 @@
+import Foundation
+
+struct Track: Identifiable, Codable, Hashable, Sendable {
+    static let stopped = Track(id: "not-playing", title: "Not Playing", artist: "Choose a song", album: "", duration: 0, artwork: 0)
+    let id: String
+    var title: String
+    var artist: String
+    var album: String
+    var duration: Double
+    var artwork: Int
+    var file: String?
+    var videoID: String?
+    var artworkURL: String?
+    var artworkFile: String?
+    var artistID: String?
+    var albumID: String?
+    var playlistEntryID: String?
+    var explicit: Bool?
+
+    var isYouTube: Bool { videoID != nil }
+    var timeLabel: String { Self.time(duration) }
+    static func time(_ seconds: Double) -> String {
+        guard seconds.isFinite else { return "0:00" }
+        let value = max(0, Int(seconds))
+        return String(format: "%d:%02d", value / 60, value % 60)
+    }
+}
+
+enum RepeatMode: String, Codable, CaseIterable {
+    case off, all, one
+    var symbol: String { self == .one ? "repeat.1" : "repeat" }
+    var next: Self { Self.allCases[(Self.allCases.firstIndex(of: self)! + 1) % Self.allCases.count] }
+}
+
+struct QueueEntry: Identifiable, Equatable {
+    let id = UUID()
+    var track: Track
+}
+
+struct PlaybackQueue {
+    private(set) var entries: [QueueEntry] = []
+    private(set) var index = 0
+    var repeatMode: RepeatMode = .off
+    var current: Track? { entries.indices.contains(index) ? entries[index].track : nil }
+    var upcoming: [QueueEntry] { Array(entries.dropFirst(index + 1)) }
+
+    mutating func start(_ tracks: [Track], at selected: Int = 0) {
+        entries = tracks.map { QueueEntry(track: $0) }
+        index = entries.isEmpty ? 0 : min(max(0, selected), entries.count - 1)
+    }
+    mutating func append(_ track: Track, next: Bool = false) {
+        let entry = QueueEntry(track: track)
+        if next && !entries.isEmpty { entries.insert(entry, at: index + 1) }
+        else { entries.append(entry) }
+    }
+    mutating func advance(automatically: Bool = false) -> Bool {
+        guard current != nil else { return false }
+        if automatically && repeatMode == .one { return true }
+        if index + 1 < entries.count { index += 1; return true }
+        if repeatMode == .all { index = 0; return true }
+        return false
+    }
+    mutating func previous() { index = max(0, index - 1) }
+    mutating func select(_ id: UUID) {
+        if let found = entries.firstIndex(where: { $0.id == id }) { index = found }
+    }
+    mutating func remove(_ id: UUID) {
+        guard let found = entries.firstIndex(where: { $0.id == id }), found != index else { return }
+        entries.remove(at: found)
+        if found < index { index -= 1 }
+    }
+    mutating func moveUp(_ id: UUID) {
+        guard let found = entries.firstIndex(where: { $0.id == id }), found > index + 1 else { return }
+        entries.swapAt(found, found - 1)
+    }
+    mutating func shuffleUpcoming() {
+        guard index + 1 < entries.count else { return }
+        let remaining = entries[(index + 1)...].shuffled()
+        entries.replaceSubrange((index + 1)..., with: remaining)
+    }
+    mutating func clearUpcoming() { entries = Array(entries.prefix(index + 1)) }
+    mutating func move(from source: Int, to destination: Int) {
+        guard entries.indices.contains(source), entries.indices.contains(destination), source != destination else { return }
+        let playing = entries.indices.contains(index) ? entries[index].id : nil
+        entries.insert(entries.remove(at: source), at: destination)
+        if let playing, let found = entries.firstIndex(where: { $0.id == playing }) { index = found }
+    }
+}
+
+struct SavedPlaylist: Identifiable, Codable {
+    var id = UUID()
+    var name: String
+    var trackIDs: [String]
+}
+
+struct LibrarySnapshot: Codable {
+    var favorites: Set<String> = []
+    var imported: [Track] = []
+    var playlists: [SavedPlaylist] = []
+    var recentIDs: [String] = []
+    var volume: Double = 0.7
+    var savedTracks: [Track]?
+    var queueTracks: [Track]?
+    var queueIndex: Int?
+    var queuePosition: Double?
+    var queueDuration: Double?
+    var queueRepeat: RepeatMode?
+    var queueShuffle: Bool?
+    var downloads: [Track]?
+    var playbackRate: Float?
+    var autoplayEnabled: Bool?
+    var appearance: String?
+    var audioQuality: Int?
+    var searchHistory: [String]?
+    var crossfadeSeconds: Double?
+    var pendingDownloads: [Track]?
+    var downloadErrors: [String: String]?
+    var equalizer: EqualizerSettings?
+    var loudness: LoudnessSettings?
+    var loudnessByVideoID: [String: Double]?
+    var backupArchive: BitChordBackup?
+}
+
+struct LibraryStorage {
+    /// New libraries use BitChord. Existing installations keep their directory
+    /// so the rename cannot strand audio files or legacy OAuth credentials.
+    static func defaultDirectory(in supportDirectory: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]) -> URL {
+        let current = supportDirectory.appendingPathComponent("BitChord", isDirectory: true)
+        let legacy = supportDirectory.appendingPathComponent("Cadence", isDirectory: true)
+        var isDirectory: ObjCBool = false
+        if !FileManager.default.fileExists(atPath: current.path),
+           FileManager.default.fileExists(atPath: legacy.path, isDirectory: &isDirectory), isDirectory.boolValue {
+            return legacy
+        }
+        return current
+    }
+
+    let directory: URL
+    var stateURL: URL { directory.appendingPathComponent("library.json") }
+    func localURL(_ relative: String) -> URL? {
+        guard !relative.hasPrefix("/"), !relative.split(separator: "/").contains("..") else { return nil }
+        let root = directory.standardizedFileURL.resolvingSymlinksInPath()
+        let candidate = root.appendingPathComponent(relative).standardizedFileURL.resolvingSymlinksInPath()
+        return candidate.path.hasPrefix(root.path + "/") ? candidate : nil
+    }
+    func load() throws -> LibrarySnapshot {
+        guard FileManager.default.fileExists(atPath: stateURL.path) else { return LibrarySnapshot() }
+        return try JSONDecoder().decode(LibrarySnapshot.self, from: Data(contentsOf: stateURL))
+    }
+    func save(_ state: LibrarySnapshot) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode(state).write(to: stateURL, options: .atomic)
+    }
+}
+
+enum DemoCatalog {
+    static let tracks: [Track] = [
+        Track(id: "first-light", title: "First Light", artist: "BitChord Sessions", album: "A softer start", duration: 36, artwork: 0, file: "first-light.wav"),
+        Track(id: "weightless", title: "Weightless", artist: "BitChord Sessions", album: "Room to breathe", duration: 36, artwork: 1, file: "weightless.wav"),
+        Track(id: "after-hours", title: "After Hours", artist: "BitChord Sessions", album: "Midnight colors", duration: 36, artwork: 2, file: "after-hours.wav"),
+        Track(id: "slow-motion", title: "Slow Motion", artist: "BitChord Sessions", album: "Room to breathe", duration: 36, artwork: 3, file: "slow-motion.wav"),
+        Track(id: "bloom", title: "Bloom", artist: "BitChord Sessions", album: "A softer start", duration: 36, artwork: 4, file: "bloom.wav"),
+        Track(id: "night-drive", title: "Night Drive", artist: "BitChord Sessions", album: "Midnight colors", duration: 36, artwork: 5, file: "night-drive.wav"),
+        Track(id: "daybreak", title: "Daybreak", artist: "BitChord Sessions", album: "A softer start", duration: 36, artwork: 6, file: "daybreak.wav"),
+        Track(id: "blue-hour", title: "Blue Hour", artist: "BitChord Sessions", album: "Midnight colors", duration: 36, artwork: 7, file: "blue-hour.wav")
+    ]
+    static func search(_ query: String, in tracks: [Track]) -> [Track] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return tracks }
+        return tracks.filter { "\($0.title) \($0.artist) \($0.album)".localizedStandardContains(needle) }
+    }
+}
+
+struct MusicCollection: Identifiable, Hashable {
+    var id: String
+    var title: String
+    var subtitle: String
+    var artwork: Int
+    var trackIDs: [String]
+    static let curated: [MusicCollection] = [
+        .init(id: "soft-start", title: "A softer start", subtitle: "A little light for your day.", artwork: 0, trackIDs: ["first-light", "bloom", "daybreak"]),
+        .init(id: "room", title: "Room to breathe", subtitle: "Less noise. More space.", artwork: 1, trackIDs: ["weightless", "slow-motion", "blue-hour"]),
+        .init(id: "midnight", title: "Midnight colors", subtitle: "For the hours that are yours.", artwork: 2, trackIDs: ["after-hours", "night-drive", "blue-hour"])
+    ]
+}

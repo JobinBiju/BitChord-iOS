@@ -98,6 +98,7 @@ final class MusicStore: ObservableObject {
     lazy var youtubeAccount = YouTubeAccount(directory: storage.directory)
     let resources: URL
     private let systemIntegration: Bool
+    let usesSystemVolume: Bool
     private(set) var player = AVPlayer()
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
@@ -152,10 +153,15 @@ final class MusicStore: ObservableObject {
     }
     var searchResults: [Track] { searchYouTube ? remoteTracks : DemoCatalog.search(query, in: tracks) }
 
-    init(storage: LibraryStorage, resources: URL, catalog: any MusicCatalog = YouTubeCatalog(), http: YouTubeHTTP = .live(), systemIntegration: Bool = true) {
+    init(storage: LibraryStorage, resources: URL, catalog: any MusicCatalog = YouTubeCatalog(), http: YouTubeHTTP = .live(), systemIntegration: Bool = true, usesSystemVolume: Bool = true) {
         self.storage = storage
         self.resources = resources
         self.systemIntegration = systemIntegration
+        #if os(iOS)
+        self.usesSystemVolume = usesSystemVolume && systemIntegration
+        #else
+        self.usesSystemVolume = false
+        #endif
         self.catalog = catalog
         self.http = http
         musicSession = YouTubeSessionStore(directory: storage.directory)
@@ -178,7 +184,7 @@ final class MusicStore: ObservableObject {
         #if os(iOS)
         onDeviceSpeaker = AVAudioSession.sharedInstance().currentRoute.outputs.contains { [.builtInSpeaker, .builtInReceiver].contains($0.portType) }
         #endif
-        player.volume = Float(volume)
+        player.volume = PlaybackVolume.decks(volume: volume, systemControlled: self.usesSystemVolume, progress: 1).incoming
         queue.start(snapshot.queueTracks ?? [], at: snapshot.queueIndex ?? 0)
         queue.repeatMode = snapshot.queueRepeat ?? .off
         shuffleEnabled = snapshot.queueShuffle ?? false
@@ -535,8 +541,9 @@ final class MusicStore: ObservableObject {
         }
     }
     private func updateVolumes() {
-        player.volume = Float(volume * sin(fadeProgress * .pi / 2))
-        outgoingPlayer?.volume = Float(volume * cos(fadeProgress * .pi / 2))
+        let gains = PlaybackVolume.decks(volume: volume, systemControlled: usesSystemVolume, progress: fadeProgress)
+        player.volume = gains.incoming
+        outgoingPlayer?.volume = gains.outgoing
         updateLoudness()
     }
     private func updateEqualizer() {

@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import MediaPlayer
 
 /// Let UIKit own the interactive presentation, including cancelled drags and
 /// Reduce Motion. A sheet's large detent still stops below the status bar.
@@ -214,11 +215,82 @@ private struct PlayerVolumeControl: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: "speaker.fill").font(.system(size: 14)).foregroundStyle(.secondary).accessibilityHidden(true)
+            #if os(iOS)
+            if store.usesSystemVolume {
+                SystemPlayerVolume(onEditingChanged: onEditingChanged).frame(height: 44)
+            } else {
+                PlayerBarSlider(value: $store.volume, label: "Volume", onEditingChanged: onEditingChanged)
+            }
+            #else
             PlayerBarSlider(value: $store.volume, label: "Volume", onEditingChanged: onEditingChanged)
+            #endif
             Image(systemName: "speaker.wave.3.fill").font(.system(size: 16)).foregroundStyle(.secondary).accessibilityHidden(true)
         }
     }
 }
+
+#if os(iOS)
+/// MPVolumeView keeps this slider in sync with the hardware buttons and Control
+/// Center. Its public appearance APIs preserve the requested knob-free bar.
+private struct SystemPlayerVolume: UIViewRepresentable {
+    @Environment(\.colorScheme) private var colorScheme
+    var onEditingChanged: (Bool) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(onEditingChanged) }
+    func makeUIView(context: Context) -> UIView {
+        let container = UIView()
+        let volume = MPVolumeView()
+        volume.showsRouteButton = false
+        volume.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(volume)
+        NSLayoutConstraint.activate([
+            volume.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            volume.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            volume.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            volume.heightAnchor.constraint(equalToConstant: 32)
+        ])
+        let blank = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
+        for state in [UIControl.State.normal, .highlighted, .disabled] {
+            volume.setVolumeThumbImage(blank, for: state)
+        }
+        context.coordinator.volume = volume
+        context.coordinator.connectTracking()
+        return container
+    }
+    func updateUIView(_ container: UIView, context: Context) {
+        context.coordinator.onEditingChanged = onEditingChanged
+        context.coordinator.connectTracking()
+        let foreground: UIColor = colorScheme == .dark ? .white : .black
+        for state in [UIControl.State.normal, .highlighted, .disabled] {
+            context.coordinator.volume?.setMinimumVolumeSliderImage(track(foreground.withAlphaComponent(0.6)), for: state)
+            context.coordinator.volume?.setMaximumVolumeSliderImage(track(foreground.withAlphaComponent(0.18)), for: state)
+        }
+    }
+    private func track(_ color: UIColor) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 12, height: 6)).image { _ in
+            color.setFill()
+            UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: 12, height: 6), cornerRadius: 3).fill()
+        }.resizableImage(withCapInsets: UIEdgeInsets(top: 0, left: 3, bottom: 0, right: 3))
+    }
+    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
+        coordinator.onEditingChanged(false)
+    }
+    final class Coordinator: NSObject {
+        weak var volume: MPVolumeView?
+        weak var slider: UISlider?
+        var onEditingChanged: (Bool) -> Void
+        init(_ onEditingChanged: @escaping (Bool) -> Void) { self.onEditingChanged = onEditingChanged }
+        func connectTracking() {
+            guard let control = volume?.subviews.compactMap({ $0 as? UISlider }).first, control !== slider else { return }
+            slider = control
+            control.accessibilityLabel = "Volume"
+            control.addTarget(self, action: #selector(began), for: .touchDown)
+            control.addTarget(self, action: #selector(ended), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+        }
+        @objc func began() { onEditingChanged(true) }
+        @objc func ended() { onEditingChanged(false) }
+    }
+}
+#endif
 
 private struct PlayerArtworkScale: ViewModifier {
     @EnvironmentObject private var store: MusicStore

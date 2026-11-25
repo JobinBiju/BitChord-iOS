@@ -20,6 +20,18 @@ import MediaPlayer
     static func run() async -> [CoreChecks.Step] {
         var results: [CoreChecks.Step] = []
         func check(_ name: String, _ passed: Bool, _ detail: String) { results.append(.init(step: name, passed: passed, detail: detail)) }
+        let restoredLevels = [0.0, 0.2, 0.7, 1.0]
+        check("system volume has no hidden attenuation", restoredLevels.allSatisfy {
+            PlaybackVolume.decks(volume: $0, systemControlled: true, progress: 1).incoming == 1
+        }, "Previously saved app levels, including mute and the old 70% default, cannot reduce normal iOS output")
+        check("desktop volume and mute remain adjustable", restoredLevels.allSatisfy {
+            PlaybackVolume.decks(volume: $0, systemControlled: false, progress: 1).incoming == Float($0)
+        }, "Mac and isolated checks still honor their independent app volume")
+        let midpoint = PlaybackVolume.decks(volume: 0.2, systemControlled: true, progress: 0.5)
+        check("system volume crossfade preserves equal power", abs(midpoint.incoming - sqrt(0.5)) < 0.000001 && midpoint.incoming == midpoint.outgoing,
+              "Both decks retain their equal-power fade envelope without multiplying the saved app volume")
+        check("finished crossfade restores full output", PlaybackVolume.decks(volume: 0.7, systemControlled: true, progress: 1).outgoing == 0,
+              "The outgoing deck is silent at the end of a crossfade")
         do {
             let support = FileManager.default.temporaryDirectory.appendingPathComponent("BitChord-rename-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: support) }

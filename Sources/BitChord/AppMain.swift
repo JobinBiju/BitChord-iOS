@@ -23,7 +23,11 @@ import AppKit
         let args = CommandLine.arguments
         let fixtureDirectory = args.firstIndex(of: "--fixture-catalog").flatMap { args.indices.contains($0 + 1) ? URL(fileURLWithPath: args[$0 + 1]) : nil }
             ?? resources.appendingPathComponent("Fixtures/BitChord")
-        let store = MusicStore(storage: LibraryStorage(directory: directory), resources: resources, http: FixtureCatalog.enabled ? FixtureCatalog.http(directory: fixtureDirectory) : .live())
+        // Isolated UI fixtures can mute their own player without changing the
+        // device's volume. Normal playback always uses the iOS system control.
+        let store = MusicStore(storage: LibraryStorage(directory: directory), resources: resources,
+            http: FixtureCatalog.enabled ? FixtureCatalog.http(directory: fixtureDirectory) : .live(),
+            usesSystemVolume: !args.contains("--ui-screenshots") || args.contains("--ui-system-volume"))
         if args.contains("--ui-screenshots") && store.snapshot.imported.isEmpty {
             var tracks = DemoCatalog.tracks
             if args.contains("--ui-long-title") { tracks[0].title = "A Long Song Title That Still Fits Inside the Full Screen Player" }

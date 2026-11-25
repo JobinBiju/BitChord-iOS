@@ -77,6 +77,48 @@ import XCTest
         add(attachment)
     }
 
+    func testPlaylistPresentationAndPlayback() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-screenshots", "--ui-playlist"]
+        app.launchEnvironment["BITCHORD_UI_TEST_SESSION"] = UUID().uuidString
+        app.launch()
+        defer { app.terminate() }
+        let play = app.buttons["Play playlist"]
+        XCTAssertTrue(play.waitForExistence(timeout: 15))
+        let window = app.windows.firstMatch.frame
+        let title = app.staticTexts["playlist-title"]
+        XCTAssertEqual(title.frame.midX, window.midX, accuracy: 2)
+        XCTAssertTrue(window.contains(title.frame))
+        XCTAssertTrue(app.buttons["Share playlist"].isHittable)
+        XCTAssertFalse(app.buttons["Settings"].exists)
+        XCTAssertLessThan(app.buttons["Shuffle playlist"].frame.midX, play.frame.midX)
+        XCTAssertGreaterThan(app.buttons["Download all songs"].frame.midX, play.frame.midX)
+        capture("44-playlist-header")
+        app.buttons["Playlist actions"].tap()
+        XCTAssertTrue(app.buttons["Reorder Songs"].waitForExistence(timeout: 3))
+        app.buttons["Rename"].tap()
+        XCTAssertTrue(app.alerts["Rename playlist"].waitForExistence(timeout: 3))
+        app.alerts.buttons["Cancel"].tap()
+        app.buttons["Show full description"].tap()
+        XCTAssertTrue(app.buttons["Show less description"].exists)
+        let lastSong = app.buttons["collection-track-8"]
+        for _ in 0..<8 {
+            if lastSong.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(lastSong.isHittable)
+        XCTAssertTrue(app.buttons["Back"].isHittable)
+        XCTAssertTrue(app.buttons["Share playlist"].isHittable)
+        capture("45-playlist-songs")
+        lastSong.tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 8))
+        app.buttons["Pause"].tap()
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+    }
+
     func testReplayPeriodsAndAlbumNavigation() {
         continueAfterFailure = false
         let app = XCUIApplication()

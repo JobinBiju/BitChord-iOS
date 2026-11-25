@@ -60,6 +60,16 @@ import AppKit
             var backup = store.makeBackup(); backup.listening = history.buckets
             do { try store.restoreBackup(backup) } catch { store.message = "Replay fixture could not load: \(error.localizedDescription)" }
         }
+        if args.contains("--ui-screenshots"), args.contains("--ui-playlist") {
+            Task { @MainActor in
+                await store.music.start()
+                let tracks = DemoCatalog.tracks + [DemoCatalog.tracks[0]]
+                store.music.detailItem = MusicItem(id: "ui-playlist", title: "Coffee Shop Indie", subtitle: "BitChord Sessions", browseID: "VLui-playlist", kind: "Playlist")
+                store.music.detail = MusicPage(title: "Coffee Shop Indie", subtitle: "Playlist • 9 songs",
+                    description: "A quiet corner, a warm cup, and songs to spend the morning with. Unhurried melodies and familiar favorites for a slower start to your day. Stay a little longer and find something new to love.",
+                    items: tracks.map(MusicItem.song), editable: true, creator: "BitChord Sessions")
+            }
+        }
         return store
     }
 }

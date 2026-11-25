@@ -60,6 +60,8 @@ actor RequestRecorder {
             let artist = YouTubeMusicParser.page(try fixture("browse-artist"))
             check("home/explore/artist shelves", home.shelves.count == 2 && explore.shelves.count == 5 && artist.shelves.count == 7, "shelves \(home.shelves.count)/\(explore.shelves.count)/\(artist.shelves.count)")
             var playlist = try fixture("browse-playlist")
+            check("playlist creator comes from header", YouTubeMusicParser.page(playlist).creator == "masha",
+                  "The playlist owner is read from the header avatar stack separately from song counts and year")
             let rows = YTJSON.renderers(playlist, named: "musicResponsiveListItemRenderer")
             let duplicate = ["musicResponsiveListItemRenderer": rows[0]]
             playlist = ["contents": ["musicPlaylistShelfRenderer": ["contents": [duplicate, duplicate]]], "suggestions": ["musicShelfRenderer": ["contents": [["musicResponsiveListItemRenderer": rows[1]]]]]]

@@ -300,6 +300,7 @@ struct MusicSearchPage: View {
 struct MusicDetailPage: View {
     @EnvironmentObject private var store: MusicStore
     @ObservedObject var music: YouTubeMusicStore
+    var compactPlaylist = false
     @ViewState private var newTitle = ""
     @ViewState private var renaming = false
     @ViewState private var deleting = false
@@ -307,6 +308,25 @@ struct MusicDetailPage: View {
     @ViewState private var mutating = false
     @ViewState private var reordering = false
     var body: some View {
+        Group {
+            if compactPlaylist {
+                MusicPlaylistDetail(music: music, preparing: preparing,
+                    play: { page, shuffle in play(page, shuffle: shuffle) },
+                    playTrack: { page, index in play(page, shuffle: false, selected: index) },
+                    download: download) {
+                        if let page = music.detail { playlistActions(page) }
+                    }
+            } else { standardDetail }
+        }.alert("Rename playlist", isPresented: $renaming) {
+            TextField("Name", text: $newTitle)
+            Button("Cancel", role: .cancel) { }
+            Button("Save") { rename() }.disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }.confirmationDialog("Delete this playlist from YouTube Music?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete Playlist", role: .destructive) { remove() }
+        }
+        .sheet(isPresented: $reordering) { MusicPlaylistOrderView(music: music).environmentObject(store) }
+    }
+    private var standardDetail: some View {
         VStack(alignment: .leading, spacing: 24) {
             if music.detailLoading { CatalogLoadingView(style: .detail) }
             if let error = music.detailError { CatalogErrorView(message: error) { if let item = music.detailItem { Task { await music.open(item) } } } }
@@ -322,14 +342,7 @@ struct MusicDetailPage: View {
                 }
                 ForEach(page.shelves) { MusicShelfView(shelf: $0) }
             }
-        }.alert("Rename playlist", isPresented: $renaming) {
-            TextField("Name", text: $newTitle)
-            Button("Cancel", role: .cancel) { }
-            Button("Save") { rename() }.disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }.confirmationDialog("Delete this playlist from YouTube Music?", isPresented: $deleting, titleVisibility: .visible) {
-            Button("Delete Playlist", role: .destructive) { remove() }
         }
-        .sheet(isPresented: $reordering) { MusicPlaylistOrderView(music: music).environmentObject(store) }
     }
     private func art(_ page: MusicPage) -> some View { MusicArtwork(url: page.artworkURL).aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: music.detailItem?.kind == "Artist" ? 130 : 14)) }
     private func heading(_ page: MusicPage) -> some View {
@@ -348,18 +361,24 @@ struct MusicDetailPage: View {
                 }
                 if page.libraryState != nil || page.editable {
                     Menu {
-                        if let state = page.libraryState {
-                            Button(state.saved ? "Remove from Library" : "Save to Library", systemImage: state.saved ? "bookmark.fill" : "bookmark") { saveRelease(state) }
-                        }
-                        if page.editable {
-                            Button("Reorder Songs", systemImage: "arrow.up.arrow.down") { reordering = true }
-                            Button("Rename") { newTitle = page.title; renaming = true }
-                            Button("Delete Playlist", role: .destructive) { deleting = true }
-                        }
+                        playlistActions(page)
                     } label: { Image(systemName: "ellipsis.circle").font(.title2) }.menuStyle(.borderlessButton).fixedSize().disabled(mutating)
                 }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    @ViewBuilder private func playlistActions(_ page: MusicPage) -> some View {
+        if let state = page.libraryState {
+            Button(state.saved ? "Remove from Library" : "Save to Library", systemImage: state.saved ? "bookmark.fill" : "bookmark") { saveRelease(state) }.disabled(mutating)
+        }
+        if !page.tracks.isEmpty {
+            Button("Download all songs", systemImage: "arrow.down.circle") { download(page) }.disabled(preparing)
+        }
+        if page.editable {
+            Button("Reorder Songs", systemImage: "arrow.up.arrow.down") { reordering = true }
+            Button("Rename", systemImage: "pencil") { newTitle = page.title; renaming = true }
+            Button("Delete Playlist", systemImage: "trash", role: .destructive) { deleting = true }
+        }
     }
     private func play(_ page: MusicPage, shuffle: Bool, selected: Int = 0) {
         guard let item = music.detailItem, !preparing else { return }

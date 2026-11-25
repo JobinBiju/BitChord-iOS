@@ -70,7 +70,18 @@ struct ContentView: View {
         #endif
     }
 
-    private func page(wide: Bool) -> some View {
+    @ViewBuilder private func page(wide: Bool) -> some View {
+        #if os(iOS)
+        if !wide, store.music.detailItem?.kind == "Playlist" {
+            MusicDetailPage(music: store.music, compactPlaylist: true)
+                .id(store.music.detailItem?.id)
+        } else { standardPage(wide: wide) }
+        #else
+        standardPage(wide: wide)
+        #endif
+    }
+
+    private func standardPage(wide: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 27) {
                 PageHeader(wide: wide)
@@ -259,6 +270,7 @@ struct TrackRow: View {
     var contextIndex: Int? = nil
     var playAction: (() -> Void)? = nil
     var showAlbum = false
+    var playlistStyle = false
     var active: Bool { store.current.id == track.id && (store.isPlaying || store.isBuffering) }
     var body: some View {
         HStack(spacing: 12) {
@@ -270,20 +282,23 @@ struct TrackRow: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier(contextIndex.map { "collection-track-\($0)" } ?? "track-\(track.id)")
             if showAlbum { Text(track.album).font(.system(size: 12)).foregroundStyle(Color.quiet).frame(maxWidth: 170, alignment: .leading).lineLimit(1) }
-                if track.duration > 0 { Text(track.timeLabel).font(.system(size: 11)).monospacedDigit().foregroundStyle(Color.quiet) }
+                if track.duration > 0 && !playlistStyle { Text(track.timeLabel).font(.system(size: 11)).monospacedDigit().foregroundStyle(Color.quiet) }
                 Menu {
                     MusicTrackActions(track: track)
                 } label: { Image(systemName: "ellipsis").font(.system(size: 17)).frame(width: 34, height: 44).contentShape(Rectangle()) }
                 .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("More actions for \(track.title)")
-        }.padding(.vertical, 8).overlay(alignment: .bottom) { Rectangle().fill(Color.line).frame(height: 0.5).padding(.leading, 58) }
+        }.padding(.vertical, playlistStyle ? 5 : 8).overlay(alignment: .bottom) {
+            Rectangle().fill(Color.primary.opacity(playlistStyle ? 0.16 : 0.08)).frame(height: 0.5)
+                .padding(.leading, playlistStyle ? 60 : 58)
+        }
     }
     private var rowLabel: some View {
         HStack(spacing: 12) {
-            TrackArtwork(track: track).frame(width: 46, height: 46).clipShape(RoundedRectangle(cornerRadius: 6))
+            TrackArtwork(track: track).frame(width: playlistStyle ? 48 : 46, height: playlistStyle ? 48 : 46).clipShape(RoundedRectangle(cornerRadius: 6))
                 .overlay { if active { Image(systemName: "waveform").font(.system(size: 20, weight: .medium)).foregroundStyle(.white) } }
             VStack(alignment: .leading, spacing: 5) {
-                Text(track.title).font(.system(size: 13, weight: .medium)).foregroundStyle(active ? Color.bitChord : Color.ink).lineLimit(1)
-                Text(track.artist).font(.system(size: 11)).foregroundStyle(Color.quiet).lineLimit(1)
+                Text(track.title).font(playlistStyle ? .body : .system(size: 13, weight: .medium)).foregroundStyle(active ? Color.bitChord : Color.ink).lineLimit(1)
+                Text(track.artist).font(playlistStyle ? .subheadline : .system(size: 11)).foregroundStyle(Color.quiet).lineLimit(1)
             }
             Spacer(minLength: 0)
         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())

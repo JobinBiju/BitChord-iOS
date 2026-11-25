@@ -52,6 +52,7 @@ struct MusicPage: Codable, Sendable {
     var editable = false
     var libraryState: MusicLibraryState?
     var subscription: MusicSubscription?
+    var creator: String?
     var tracks: [Track] { items.compactMap(\.track) }
 }
 
@@ -255,6 +256,8 @@ enum YouTubeMusicParser {
             page.title = YTJSON.text(header["title"])
             let strapline = header["straplineTextOne"] ?? header["straplineText"]
             artist = YTJSON.text(strapline)
+            let owner = YTJSON.text(YTJSON.object(header, "facepile", "avatarStackViewModel")["text"])
+            page.creator = !artist.isEmpty ? artist : owner.isEmpty ? nil : owner
             artistID = YTJSON.firstString(strapline, key: "browseId")
             page.subtitle = [artist, YTJSON.text(header["subtitle"]), YTJSON.text(header["secondSubtitle"])].filter { !$0.isEmpty }.joined(separator: " • ")
             page.description = YTJSON.text(header["description"])

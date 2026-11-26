@@ -768,7 +768,6 @@ struct QueueContents: View {
             HStack {
                 Text("Up Next").font(.title3.bold())
                 Spacer()
-                Button("Clear") { store.queue.clearUpcoming() }.buttonStyle(.plain).foregroundStyle(Color.bitChord).disabled(store.queue.upcoming.isEmpty)
             }
             HStack(spacing: 12) {
                 queueOption("shuffle", label: "Shuffle", selected: store.shuffleEnabled) { store.toggleShuffle() }

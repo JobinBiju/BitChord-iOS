@@ -79,6 +79,25 @@ import AppKit
                 store.music.detail?.title = "An album with a long title that stays readable on every screen"
             }
         }
+        if args.contains("--ui-screenshots"), args.contains("--ui-search") {
+            // Exercise catalog selection and recommendation queues using local
+            // fixture audio, independently of stream signing or connectivity.
+            do {
+                let downloads = directory.appendingPathComponent("downloads")
+                try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+                let audio = downloads.appendingPathComponent("ui-search.wav")
+                if !FileManager.default.fileExists(atPath: audio.path) {
+                    try FileManager.default.copyItem(at: resources.appendingPathComponent("Audio/first-light.wav"), to: audio)
+                }
+                var seen = Set<String>()
+                store.snapshot.downloads = try ["search-all", "search-suggestions", "next-radio"].flatMap { name in
+                    let root = try YouTubeMusicParser.decode(Data(contentsOf: fixtureDirectory.appendingPathComponent("innertube/\(name).json")))
+                    return YouTubeMusicParser.page(root).tracks.filter { seen.insert($0.id).inserted }.map { track in
+                        var track = track; track.file = "downloads/ui-search.wav"; return track
+                    }
+                }
+            } catch { store.message = "Search fixture could not load: \(error.localizedDescription)" }
+        }
         if args.contains("--ui-screenshots"), args.contains("--ui-playlist") {
             Task { @MainActor in
                 await store.music.start()

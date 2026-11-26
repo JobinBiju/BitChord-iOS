@@ -1,0 +1,801 @@
+{
+  "contents": [
+    {
+      "musicCardShelfRenderer": {
+        "thumbnail": {
+          "musicThumbnailRenderer": {
+            "thumbnail": {
+              "thumbnails": [
+                {
+                  "url": "https://yt3.googleusercontent.com/Odb3I8SzcBv1W4gTBJW4M_cr3OhPj7L_LyzH0iRKzJCcOKXyL3vhWLK9iIa2fb8_JA3zsgwSINfONj46=w60-h60-l90-rj",
+                  "width": 60,
+                  "height": 60
+                },
+                {
+                  "url": "https://yt3.googleusercontent.com/Odb3I8SzcBv1W4gTBJW4M_cr3OhPj7L_LyzH0iRKzJCcOKXyL3vhWLK9iIa2fb8_JA3zsgwSINfONj46=w120-h120-l90-rj",
+                  "width": 120,
+                  "height": 120
+                }
+              ]
+            }
+          }
+        },
+        "title": {
+          "runs": [
+            {
+              "text": "Halo",
+              "navigationEndpoint": {
+                "watchEndpoint": {
+                  "videoId": "cOVFJTyUV8g",
+                  "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                      "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "subtitle": {
+          "runs": [
+            {
+              "text": "Song"
+            },
+            {
+              "text": " • "
+            },
+            {
+              "text": "Aleksandra Prijovic",
+              "navigationEndpoint": {
+                "browseEndpoint": {
+                  "browseId": "UCVbHZdA7UkClxYa9erpww0Q",
+                  "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "text": " • "
+            },
+            {
+              "text": "3:31"
+            }
+          ]
+        },
+        "onTap": {
+          "watchEndpoint": {
+            "videoId": "cOVFJTyUV8g",
+            "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+                "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "musicShelfRenderer": {
+        "contents": [
+          {
+            "musicResponsiveListItemRenderer": {
+              "thumbnail": {
+                "musicThumbnailRenderer": {
+                  "thumbnail": {
+                    "thumbnails": [
+                      {
+                        "url": "https://yt3.googleusercontent.com/dY1WGGJS9KvCDYzBwV2RpfIIaC4jTnPGenwZMX0y4Ql4AM2GISL1ZJhk-TGfV9md83l6ZlGdD12ZE40=w60-h60-l90-rj",
+                        "width": 60,
+                        "height": 60
+                      },
+                      {
+                        "url": "https://yt3.googleusercontent.com/dY1WGGJS9KvCDYzBwV2RpfIIaC4jTnPGenwZMX0y4Ql4AM2GISL1ZJhk-TGfV9md83l6ZlGdD12ZE40=w120-h120-l90-rj",
+                        "width": 120,
+                        "height": 120
+                      }
+                    ]
+                  }
+                }
+              },
+              "overlay": {
+                "musicItemThumbnailOverlayRenderer": {
+                  "content": {
+                    "musicPlayButtonRenderer": {
+                      "playNavigationEndpoint": {
+                        "watchEndpoint": {
+                          "videoId": "1bB0EHZyASU",
+                          "watchEndpointMusicSupportedConfigs": {
+                            "watchEndpointMusicConfig": {
+                              "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "flexColumns": [
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Halo",
+                          "navigationEndpoint": {
+                            "watchEndpoint": {
+                              "videoId": "1bB0EHZyASU",
+                              "watchEndpointMusicSupportedConfigs": {
+                                "watchEndpointMusicConfig": {
+                                  "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Song"
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "MVMURO",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCaSHb4CsyRZCW5ysOzAPV6g",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "494K plays"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "playlistItemData": {
+                "videoId": "1bB0EHZyASU"
+              }
+            }
+          },
+          {
+            "musicResponsiveListItemRenderer": {
+              "thumbnail": {
+                "musicThumbnailRenderer": {
+                  "thumbnail": {
+                    "thumbnails": [
+                      {
+                        "url": "https://i.ytimg.com/vi/WUFwkTGTeK0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3krJ6KsIgk5n12E3bivHiac-NiLbg",
+                        "width": 400,
+                        "height": 225
+                      }
+                    ]
+                  }
+                }
+              },
+              "overlay": {
+                "musicItemThumbnailOverlayRenderer": {
+                  "content": {
+                    "musicPlayButtonRenderer": {
+                      "playNavigationEndpoint": {
+                        "watchEndpoint": {
+                          "videoId": "WUFwkTGTeK0",
+                          "params": "8gEDmAEI",
+                          "playerParams": "0gcJCQkB-iE-y48-",
+                          "watchEndpointMusicSupportedConfigs": {
+                            "watchEndpointMusicConfig": {
+                              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "flexColumns": [
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Halo: Campaign Evolved Review Discussion and Spoilercast | Sacred Symbols+, Episode 526",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "MPEDWUFwkTGTeK0",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Episode"
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "Sep 22"
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "Spoilercasts and Review Discusions",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "MPSPPLpcQ4Ffwc2Q4lQyEdh11GNxXDSQGp-ive",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "playlistItemData": {
+                "videoId": "WUFwkTGTeK0"
+              }
+            }
+          },
+          {
+            "musicResponsiveListItemRenderer": {
+              "thumbnail": {
+                "musicThumbnailRenderer": {
+                  "thumbnail": {
+                    "thumbnails": [
+                      {
+                        "url": "https://yt3.googleusercontent.com/3O9zi6kjp_ykFSMBfmqiz5y8iZ6rx6yFN42OYoU-Bz_aI6M2W5dUU7ayiDTu0FCidK9ZF5anXS_TyVNI=w60-h60-l90-rj",
+                        "width": 60,
+                        "height": 60
+                      },
+                      {
+                        "url": "https://yt3.googleusercontent.com/3O9zi6kjp_ykFSMBfmqiz5y8iZ6rx6yFN42OYoU-Bz_aI6M2W5dUU7ayiDTu0FCidK9ZF5anXS_TyVNI=w120-h120-l90-rj",
+                        "width": 120,
+                        "height": 120
+                      }
+                    ]
+                  }
+                }
+              },
+              "overlay": {
+                "musicItemThumbnailOverlayRenderer": {
+                  "content": {
+                    "musicPlayButtonRenderer": {
+                      "playNavigationEndpoint": {
+                        "watchEndpoint": {
+                          "videoId": "4COuFZFW_Yw",
+                          "watchEndpointMusicSupportedConfigs": {
+                            "watchEndpointMusicConfig": {
+                              "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "flexColumns": [
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Opening Salvo",
+                          "navigationEndpoint": {
+                            "watchEndpoint": {
+                              "videoId": "4COuFZFW_Yw",
+                              "watchEndpointMusicSupportedConfigs": {
+                                "watchEndpointMusicConfig": {
+                                  "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Song"
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "Halo",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCHcQAr0TPLR6tj-aRX6m9dg",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "text": " & "
+                        },
+                        {
+                          "text": "Sean Callery",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCZOfMMUY4DlaX51sM9UjM7A",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "87K plays"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "playlistItemData": {
+                "videoId": "4COuFZFW_Yw"
+              }
+            }
+          },
+          {
+            "musicResponsiveListItemRenderer": {
+              "thumbnail": {
+                "musicThumbnailRenderer": {
+                  "thumbnail": {
+                    "thumbnails": [
+                      {
+                        "url": "https://yt3.googleusercontent.com/1J3xDJK1Qv9xo07IhESQ4duNgX5HDKD7WEpcfJD0lNjmtxK6CuvtSbOLlQOXyTolyFszzFzLJd372Z6B=w60-h60-l90-rj",
+                        "width": 60,
+                        "height": 60
+                      },
+                      {
+                        "url": "https://yt3.googleusercontent.com/1J3xDJK1Qv9xo07IhESQ4duNgX5HDKD7WEpcfJD0lNjmtxK6CuvtSbOLlQOXyTolyFszzFzLJd372Z6B=w120-h120-l90-rj",
+                        "width": 120,
+                        "height": 120
+                      },
+                      {
+                        "url": "https://yt3.googleusercontent.com/1J3xDJK1Qv9xo07IhESQ4duNgX5HDKD7WEpcfJD0lNjmtxK6CuvtSbOLlQOXyTolyFszzFzLJd372Z6B=w226-h226-l90-rj",
+                        "width": 226,
+                        "height": 226
+                      },
+                      {
+                        "url": "https://yt3.googleusercontent.com/1J3xDJK1Qv9xo07IhESQ4duNgX5HDKD7WEpcfJD0lNjmtxK6CuvtSbOLlQOXyTolyFszzFzLJd372Z6B=w544-h544-l90-rj",
+                        "width": 544,
+                        "height": 544
+                      }
+                    ]
+                  }
+                }
+              },
+              "overlay": {
+                "musicItemThumbnailOverlayRenderer": {
+                  "content": {
+                    "musicPlayButtonRenderer": {
+                      "playNavigationEndpoint": {
+                        "watchPlaylistEndpoint": {
+                          "playlistId": "OLAK5uy_leUaxUf5Fy9d5cllRNdNOEljXZfFU5yEA"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "flexColumns": [
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Halo: Combat Evolved (Original Soundtrack)"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Album"
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "Halo",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCHcQAr0TPLR6tj-aRX6m9dg",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "text": ", "
+                        },
+                        {
+                          "text": "Martin O'Donnell",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCr3--4pVFK2etDsx7OSHGMw",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "text": " & "
+                        },
+                        {
+                          "text": "Michael Salvatori",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCrLuIJqS1BLQ6iaXGQ4B4VQ",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "2002"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "navigationEndpoint": {
+                "browseEndpoint": {
+                  "browseId": "MPREb_oJIV8dWiu0m",
+                  "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "musicResponsiveListItemRenderer": {
+              "thumbnail": {
+                "musicThumbnailRenderer": {
+                  "thumbnail": {
+                    "thumbnails": [
+                      {
+                        "url": "https://yt3.googleusercontent.com/sToy-5a_FgzDMvZ0bm29yJYUb_RHf_U4PDbUZnyvoThxz8H6G4cw9IGRNxSoA0HcQyaH73MCeORlKtxc=w60-h60-l90-rj",
+                        "width": 60,
+                        "height": 60
+                      },
+                      {
+                        "url": "https://yt3.googleusercontent.com/sToy-5a_FgzDMvZ0bm29yJYUb_RHf_U4PDbUZnyvoThxz8H6G4cw9IGRNxSoA0HcQyaH73MCeORlKtxc=w120-h120-l90-rj",
+                        "width": 120,
+                        "height": 120
+                      }
+                    ]
+                  }
+                }
+              },
+              "overlay": {
+                "musicItemThumbnailOverlayRenderer": {
+                  "content": {
+                    "musicPlayButtonRenderer": {
+                      "playNavigationEndpoint": {
+                        "watchEndpoint": {
+                          "videoId": "Ag0sKGg0Hs8",
+                          "watchEndpointMusicSupportedConfigs": {
+                            "watchEndpointMusicConfig": {
+                              "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "flexColumns": [
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "HALO",
+                          "navigationEndpoint": {
+                            "watchEndpoint": {
+                              "videoId": "Ag0sKGg0Hs8",
+                              "watchEndpointMusicSupportedConfigs": {
+                                "watchEndpointMusicConfig": {
+                                  "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Song"
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "MANHIBO",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCI3yA-iLs422vlc3hKCqYYQ",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "273K plays"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "playlistItemData": {
+                "videoId": "Ag0sKGg0Hs8"
+              }
+            }
+          },
+          {
+            "musicResponsiveListItemRenderer": {
+              "thumbnail": {
+                "musicThumbnailRenderer": {
+                  "thumbnail": {
+                    "thumbnails": [
+                      {
+                        "url": "https://i.ytimg.com/vi/osKN2eSPJvc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3loschnYBS3yuETHYOseZ9TllJ3-w",
+                        "width": 400,
+                        "height": 225
+                      }
+                    ]
+                  }
+                }
+              },
+              "overlay": {
+                "musicItemThumbnailOverlayRenderer": {
+                  "content": {
+                    "musicPlayButtonRenderer": {
+                      "playNavigationEndpoint": {
+                        "watchEndpoint": {
+                          "videoId": "osKN2eSPJvc",
+                          "watchEndpointMusicSupportedConfigs": {
+                            "watchEndpointMusicConfig": {
+                              "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "flexColumns": [
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Halo",
+                          "navigationEndpoint": {
+                            "watchEndpoint": {
+                              "videoId": "osKN2eSPJvc",
+                              "watchEndpointMusicSupportedConfigs": {
+                                "watchEndpointMusicConfig": {
+                                  "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Video"
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "Emma Heesters",
+                          "navigationEndpoint": {
+                            "browseEndpoint": {
+                              "browseId": "UCTX7IZWq3ioj5dDZQDyvH3A",
+                              "browseEndpointContextSupportedConfigs": {
+                                "browseEndpointContextMusicConfig": {
+                                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "3M views"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "playlistItemData": {
+                "videoId": "osKN2eSPJvc"
+              }
+            }
+          },
+          {
+            "musicResponsiveListItemRenderer": {
+              "thumbnail": {
+                "musicThumbnailRenderer": {
+                  "thumbnail": {
+                    "thumbnails": [
+                      {
+                        "url": "https://yt3.googleusercontent.com/zFHDRbQkKmK0Scivhh5VffaYEmd78wSXJLr4a7FPEPXLrplEUTW-hiVAY1BwDWnstNMwCiVM_w=w60-c-h60-k-c0x00ffffff-no-l90-rj",
+                        "width": 60,
+                        "height": 60
+                      },
+                      {
+                        "url": "https://yt3.googleusercontent.com/zFHDRbQkKmK0Scivhh5VffaYEmd78wSXJLr4a7FPEPXLrplEUTW-hiVAY1BwDWnstNMwCiVM_w=w120-c-h120-k-c0x00ffffff-no-l90-rj",
+                        "width": 120,
+                        "height": 120
+                      }
+                    ]
+                  }
+                }
+              },
+              "flexColumns": [
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Halo! Tu nieruchomości "
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Profile"
+                        },
+                        {
+                          "text": " • "
+                        },
+                        {
+                          "text": "@danielabenor_remaxexperts"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "navigationEndpoint": {
+                "browseEndpoint": {
+                  "browseId": "UCbaMR3YKW2Tmig9CRi5hQVg",
+                  "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                      "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

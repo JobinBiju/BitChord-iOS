@@ -128,23 +128,22 @@ actor YouTubeMusicClient {
         let response = try await post("browse", body: body, continuation: continuation)
         return YouTubeMusicParser.page(response, browseID: browseID)
     }
-    func search(_ query: String, filter: MusicSearchFilter = .all, continuation: String? = nil) async throws -> MusicPage {
+    func search(_ query: String, filter: MusicSearchFilter = .all, continuation: String? = nil, personalized: Bool = false) async throws -> MusicPage {
         if filter == .library && account == nil { throw YouTubeMusicError.signInRequired }
         var body: YTObject = ["query": query]
         if let params = filter.params { body["params"] = params }
-        let response = try await post("search", body: body, signed: filter == .library, continuation: continuation)
-        return YouTubeMusicParser.page(response)
+        let response = try await post("search", body: body, signed: personalized || filter == .library, continuation: continuation)
+        return YouTubeMusicParser.searchPage(response, filter: filter)
     }
-    func suggestions(_ input: String) async throws -> [String] {
+    func suggestions(_ input: String) async throws -> MusicSearchSuggestions {
         let response = try await post("music/get_search_suggestions", body: ["input": input])
-        var seen = Set<String>()
-        return YTJSON.renderers(response, named: "searchSuggestionRenderer").compactMap {
-            YTJSON.object($0, "navigationEndpoint", "searchEndpoint")["query"] as? String ?? YTJSON.text($0["suggestion"])
-        }.filter { !$0.isEmpty && seen.insert($0).inserted }
+        return YouTubeMusicParser.searchSuggestions(response)
     }
     func radio(_ videoID: String) async throws -> MusicPage {
-        let response = try await post("next", body: ["videoId": videoID, "enablePersistentPlaylistPanel": true, "isAudioOnly": true])
-        return YouTubeMusicParser.page(response)
+        let response = try await post("next", body: ["videoId": videoID, "playlistId": "RDAMVM\(videoID)", "enablePersistentPlaylistPanel": true, "isAudioOnly": true])
+        // Only the actual watch queue belongs in Up Next. The response can
+        // also contain unrelated browse shelves and alternate video versions.
+        return YouTubeMusicParser.watchQueue(response)
     }
     func allTracks(_ browseID: String, params: String? = nil) async throws -> [Track] {
         var page = try await browse(browseID, params: params)

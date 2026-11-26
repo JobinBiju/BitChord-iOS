@@ -567,6 +567,41 @@ import XCTest
         capture("18-iphone-live-seek-and-background")
     }
 
+    func testSearchSuggestionsAndRecommendationQueue() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-screenshots", "--ui-search"]
+        app.launchEnvironment["BITCHORD_UI_TEST_SESSION"] = UUID().uuidString
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["Search"].waitForExistence(timeout: 15))
+        app.buttons["Search"].tap()
+        let field = app.textFields["Search music"]
+        field.tap(); field.typeText("Radiohead")
+        let firstTrack = app.buttons["collection-track-0"]
+        let suggestion = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            firstTrack.exists && firstTrack.label.contains("Let Down")
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [suggestion], timeout: 10), .completed)
+        capture("51-live-search-suggestions")
+        field.typeText("\n")
+        let result = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            firstTrack.exists && firstTrack.label.contains("You And Whose Army?")
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [result], timeout: 10), .completed)
+        XCTAssertTrue(app.staticTexts["Radiohead"].firstMatch.exists)
+        capture("52-ranked-search-results")
+        firstTrack.tap()
+        app.buttons["Open now playing"].tap()
+        XCTAssertTrue(app.buttons["Show queue"].waitForExistence(timeout: 5))
+        app.buttons["Show queue"].tap()
+        XCTAssertTrue(app.buttons["Remove Everything In Its Right Place from queue"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Remove Cry from queue"].exists)
+        XCTAssertFalse(app.buttons["Remove Thinking About You from queue"].exists)
+        XCTAssertFalse(app.buttons["Clear"].exists)
+        capture("53-search-song-mix")
+    }
+
     func testRepeatedPlaylistSelectionAfterRelaunch() {
         continueAfterFailure = false
         let app = XCUIApplication()

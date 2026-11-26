@@ -56,6 +56,11 @@ struct MusicPage: Codable, Sendable {
     var tracks: [Track] { items.compactMap(\.track) }
 }
 
+struct MusicSearchSuggestions: Sendable {
+    var queries: [String] = []
+    var items: [MusicItem] = []
+}
+
 struct MusicLibraryState: Codable, Sendable {
     var playlistID: String
     var saved: Bool
@@ -124,6 +129,92 @@ enum YouTubeMusicParser {
     static func decode(_ data: Data) throws -> YTObject {
         guard let result = try JSONSerialization.jsonObject(with: data) as? YTObject else { throw CatalogError.invalidResponse }
         return result
+    }
+    // Search has a promoted result on the card itself, followed by ordered
+    // shelves. A generic row scan loses that result and mixes in podcast/video
+    // uploads. Use the server's ranking and content types, not title heuristics.
+    static func searchPage(_ root: YTObject, filter: MusicSearchFilter = .all) -> MusicPage {
+        var result: [MusicItem] = []
+        func accepts(_ row: YTObject, item: MusicItem) -> Bool {
+            let endpoint = row["onTap"] ?? row["navigationEndpoint"]
+            let pageType = YTJSON.firstString(endpoint, key: "pageType") ?? ""
+            if pageType.contains("NON_MUSIC_AUDIO") || pageType.contains("PODCAST") || pageType == "MUSIC_PAGE_TYPE_USER_CHANNEL" { return false }
+            guard item.track != nil else { return filter != .songs && filter != .videos }
+            let columns = row["flexColumns"] as? [YTObject] ?? []
+            let title = columns.first.map { YTJSON.object($0, "musicResponsiveListItemFlexColumnRenderer", "text") }
+            let type = YTJSON.firstString(endpoint, key: "musicVideoType")
+                ?? YTJSON.firstString(title, key: "musicVideoType")
+                ?? YTJSON.firstString(row["overlay"], key: "musicVideoType")
+            if type == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" { return false }
+            let subtitle = row["subtitle"].map(YTJSON.text) ?? columns.dropFirst().map { YTJSON.text(YTJSON.object($0, "musicResponsiveListItemFlexColumnRenderer", "text")) }.joined(separator: " • ")
+            let category = subtitle.components(separatedBy: " • ").first?.lowercased()
+            if category == "episode" || category == "podcast" { return false }
+            let video = type.map { $0 != "MUSIC_VIDEO_TYPE_ATV" } ?? (category == "video")
+            return filter == .videos ? video : !video
+        }
+        func append(_ row: YTObject, artist: MusicItem? = nil) {
+            guard var item = responsive(row, artist: artist?.title ?? ""), accepts(row, item: item) else { return }
+            if item.track != nil, item.track?.artistID == nil { item.track?.artistID = artist?.browseID }
+            result.append(item)
+        }
+        func walk(_ value: Any, artist: MusicItem? = nil) {
+            if let array = value as? [Any] { array.forEach { walk($0, artist: artist) }; return }
+            guard let object = value as? YTObject else { return }
+            if let card = object["musicCardShelfRenderer"] as? YTObject {
+                // Adapt the card's own identity and credits to the same parser
+                // as rows. Its play overlay may point at a song on an album;
+                // the browse endpoint must keep precedence over that overlay.
+                var row = card
+                row["navigationEndpoint"] = card["onTap"]
+                row["flexColumns"] = [card["title"], card["subtitle"]].map {
+                    ["musicResponsiveListItemFlexColumnRenderer": ["text": $0 ?? [:]]]
+                }
+                row["badges"] = card["subtitleBadges"]
+                let promoted = responsive(row)
+                if let promoted, accepts(card, item: promoted) { result.append(promoted) }
+                walk(card["contents"] ?? [], artist: promoted?.kind == "Artist" ? promoted : nil)
+                return
+            }
+            if let row = object["musicResponsiveListItemRenderer"] as? YTObject { append(row, artist: artist); return }
+            if let row = object["musicTwoRowItemRenderer"] as? YTObject {
+                if let item = twoRow(row), accepts(row, item: item) { result.append(item) }; return
+            }
+            for key in object.keys.sorted() where !["menu", "buttons", "header", "background", "navigationEndpoint", "trackingParams"].contains(key) {
+                if let child = object[key] { walk(child, artist: artist) }
+            }
+        }
+        // Ignore unselected search tabs (e.g. Library) when present.
+        let tabs = YTJSON.renderers(root, named: "tabRenderer")
+        let scope = tabs.first { $0["selected"] as? Bool == true }?["content"] ?? root
+        walk(scope)
+        var seen = Set<String>()
+        return MusicPage(items: result.filter { seen.insert($0.id).inserted }, continuation: continuation(scope))
+    }
+    static func searchSuggestions(_ root: YTObject) -> MusicSearchSuggestions {
+        var seen = Set<String>()
+        let queries = YTJSON.renderers(root, named: "searchSuggestionRenderer").compactMap {
+            YTJSON.object($0, "navigationEndpoint", "searchEndpoint")["query"] as? String ?? YTJSON.text($0["suggestion"])
+        }.filter { !$0.isEmpty && seen.insert($0).inserted }
+        return MusicSearchSuggestions(queries: queries, items: searchPage(root).items)
+    }
+    static func watchQueue(_ root: YTObject) -> MusicPage {
+        let container = YTJSON.renderers(root, named: "playlistPanelRenderer").first
+            ?? YTJSON.renderers(root, named: "playlistPanelContinuation").first
+        let rows = container?["contents"] as? [YTObject] ?? []
+        var seen = Set<String>()
+        let items = rows.compactMap { value -> MusicItem? in
+            var row = value["playlistPanelVideoRenderer"] as? YTObject
+            if let wrapper = value["playlistPanelVideoWrapperRenderer"] as? YTObject {
+                let primary = YTJSON.object(wrapper, "primaryRenderer", "playlistPanelVideoRenderer")
+                let versions = [primary] + (wrapper["counterpart"] as? [YTObject] ?? []).map {
+                    YTJSON.object($0, "counterpartRenderer", "playlistPanelVideoRenderer")
+                }
+                row = versions.first { YTJSON.firstString($0["navigationEndpoint"], key: "musicVideoType") == "MUSIC_VIDEO_TYPE_ATV" } ?? primary
+            }
+            guard let row, let item = panel(row), seen.insert(item.id).inserted else { return nil }
+            return item
+        }
+        return MusicPage(items: items)
     }
     static func continuation(_ root: Any) -> String? {
         if let item = YTJSON.renderers(root, named: "continuationItemRenderer").first {

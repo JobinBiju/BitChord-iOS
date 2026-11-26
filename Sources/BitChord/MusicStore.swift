@@ -114,6 +114,8 @@ final class MusicStore: ObservableObject {
     private var currentStream: ResolvedAudio?
     private var refusedClients = Set<String>()
     private var autoplayTask: Task<Void, Never>?
+    private var autoplayRequest = UUID()
+    private var autoplayAdvanceWhenReady = false
     private var persistenceTicks = 0
     private var nowPlayingArtwork: MPMediaItemArtwork?
     private var artworkID: String?
@@ -362,6 +364,7 @@ final class MusicStore: ObservableObject {
         return resources.appendingPathComponent("Audio").appendingPathComponent(file)
     }
     private func prepareCurrent(autoplay: Bool, resumeAt: Double = 0) {
+        autoplayTask?.cancel(); autoplayTask = nil; autoplayRequest = UUID(); autoplayAdvanceWhenReady = false
         listeningRecorder.stopped()
         cancelFade(); cancelPrefetch()
         playbackTask?.cancel(); resourceLoader?.cancel(); resourceLoader = nil; audioProcessing = nil; equalizerWarning = nil; equalizerActive = false
@@ -644,29 +647,41 @@ final class MusicStore: ObservableObject {
         snapshot.savedTracks = values
     }
     func startRadio(_ track: Track) {
-        guard let id = track.videoID else { play(track); return }
-        Task {
-            do {
-                let page = try await music.api.radio(id)
-                let songs = [track] + page.tracks.filter { $0.id != track.id }
-                play(songs, at: 0); toast("Playing song radio")
-            } catch { message = error.localizedDescription }
-        }
+        playFromSearch(track)
+        if track.isYouTube { toast("Playing song radio") }
     }
-    private func appendAutoplay(andPlay: Bool) {
-        guard autoplayTask == nil, let id = current.videoID else { if andPlay { pause() }; return }
+    func playFromSearch(_ track: Track) {
+        // Search hits are independent choices, not a playlist. Start the
+        // chosen song immediately while YouTube builds its recommendation mix.
+        play([track], at: 0)
+        if track.isYouTube { appendAutoplay(andPlay: false, reportFailure: true) }
+    }
+    private func appendAutoplay(andPlay: Bool, reportFailure: Bool = false) {
+        guard let id = current.videoID else { if andPlay { pause() }; return }
+        if autoplayTask != nil { autoplayAdvanceWhenReady = autoplayAdvanceWhenReady || andPlay; return }
+        autoplayAdvanceWhenReady = andPlay
         let entry = queue.entries.indices.contains(queue.index) ? queue.entries[queue.index].id : nil
+        let account = musicSession.selectedID
+        let request = UUID(); autoplayRequest = request
         autoplayTask = Task {
-            defer { autoplayTask = nil }
+            defer { if autoplayRequest == request { autoplayTask = nil; autoplayAdvanceWhenReady = false } }
             do {
+                await music.api.setSession(musicSession.current)
                 let page = try await music.api.radio(id)
-                guard current.videoID == id, queue.entries.indices.contains(queue.index), queue.entries[queue.index].id == entry else { return }
+                try Task.checkCancellation()
+                guard autoplayRequest == request, musicSession.selectedID == account,
+                      current.videoID == id, queue.entries.indices.contains(queue.index), queue.entries[queue.index].id == entry else { return }
                 var seen = Set(queue.entries.map(\.track.id))
                 let additions = page.tracks.filter { seen.insert($0.id).inserted }
                 additions.forEach { queue.append($0); remember($0) }
                 persist()
-                if andPlay { if !additions.isEmpty { next() } else { pause() } }
-            } catch { if andPlay { pause(); message = error.localizedDescription } }
+                if autoplayAdvanceWhenReady { if !queue.upcoming.isEmpty { next() } else { pause() } }
+            } catch is CancellationError { }
+            catch {
+                guard autoplayRequest == request, musicSession.selectedID == account else { return }
+                if autoplayAdvanceWhenReady { pause() }
+                if autoplayAdvanceWhenReady || reportFailure { message = "Could not load song recommendations. \(error.localizedDescription)" }
+            }
         }
     }
     func performSearch() async {

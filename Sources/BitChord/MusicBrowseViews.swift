@@ -247,19 +247,21 @@ struct MusicSearchPage: View {
     @EnvironmentObject private var store: MusicStore
     @ObservedObject var music: YouTubeMusicStore
     @FocusState private var editing: Bool
+    @ViewState private var submittedQuery: String?
     var body: some View {
+        let showingSuggestions = editing && music.searchFilter == .all && !music.suggestionItems.isEmpty
         VStack(alignment: .leading, spacing: 20) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Songs, artists, albums, and playlists", text: $store.query)
                     .textFieldStyle(.plain).autocorrectionDisabled().accessibilityLabel("Search music")
-                    .focused($editing).submitLabel(.search).onSubmit { store.rememberSearch(store.query); editing = false }
+                    .focused($editing).submitLabel(.search).onSubmit { submit(store.query) }
                 if !store.query.isEmpty { Button { store.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }.buttonStyle(.plain).accessibilityLabel("Clear search") }
             }.padding(13).background(Color.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
             if editing && !store.query.isEmpty && !music.suggestions.isEmpty {
                 VStack(spacing: 0) {
-                    ForEach(music.suggestions.prefix(6), id: \.self) { suggestion in
-                        Button { store.query = suggestion; store.rememberSearch(suggestion); editing = false } label: {
+                    ForEach(music.suggestions.prefix(music.suggestionItems.isEmpty ? 6 : 2), id: \.self) { suggestion in
+                        Button { submit(suggestion) } label: {
                             HStack { Image(systemName: "magnifyingglass"); Text(suggestion); Spacer(); Image(systemName: "arrow.up.left") }
                                 .font(.subheadline).padding(.vertical, 9).contentShape(Rectangle())
                         }.buttonStyle(.plain)
@@ -277,11 +279,15 @@ struct MusicSearchPage: View {
                     }
                 }
             }.scrollIndicators(.hidden)
-            if music.searchLoading { CatalogLoadingView(style: .rows) }
-            if let error = music.searchError { CatalogErrorView(message: error) { Task { await music.search(store.query) } } }
-            CatalogRows(items: music.search.items)
-            if music.search.continuation != nil {
-                Button(music.loadingMore ? "Loading…" : "Load more") { Task { await music.search(store.query, more: true) } }.disabled(music.loadingMore).buttonStyle(.bordered)
+            if showingSuggestions {
+                searchResults(music.suggestionItems)
+            } else {
+                if music.searchLoading { CatalogLoadingView(style: .rows) }
+                if let error = music.searchError { CatalogErrorView(message: error) { Task { await music.search(store.query, personalized: submittedQuery == store.query) } } }
+                searchResults(music.search.items)
+                if music.search.continuation != nil {
+                    Button(music.loadingMore ? "Loading…" : "Load more") { Task { await music.search(store.query, more: true) } }.disabled(music.loadingMore).buttonStyle(.bordered)
+                }
             }
             if store.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 if !(store.snapshot.searchHistory ?? []).isEmpty {
@@ -291,11 +297,26 @@ struct MusicSearchPage: View {
                     }
                 }
                 EmptyMessage(symbol: "magnifyingglass", title: "Find your music", detail: "Search the YouTube Music catalog for songs, albums, artists, and playlists.")
-            } else if !music.searchLoading && music.searchError == nil && music.search.items.isEmpty {
+            } else if !music.searchLoading && music.searchError == nil && music.search.items.isEmpty && !showingSuggestions {
                 EmptyMessage(symbol: "music.note", title: "No results", detail: "Try another search or choose a different category.")
             }
-        }.task(id: "\(music.searchFilter.rawValue):\(store.query)") { await music.search(store.query) }
+        }.task(id: "\(music.searchFilter.rawValue):\(store.query):\(submittedQuery ?? "")") {
+            await music.search(store.query, personalized: submittedQuery == store.query)
+        }
             .task(id: store.query) { await music.loadSuggestions(store.query) }
+            .onChange(of: store.query) { _, value in if submittedQuery != value { submittedQuery = nil } }
+    }
+    private func submit(_ query: String) {
+        store.query = query; submittedQuery = query
+        store.rememberSearch(query); editing = false
+    }
+    private func searchResults(_ items: [MusicItem]) -> some View {
+        CatalogRows(items: items) { index in
+            let tracks = items.compactMap(\.track)
+            guard tracks.indices.contains(index) else { return }
+            store.rememberSearch(store.query); editing = false
+            store.playFromSearch(tracks[index])
+        }
     }
 }
 

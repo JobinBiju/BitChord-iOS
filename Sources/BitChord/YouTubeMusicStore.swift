@@ -12,6 +12,7 @@ import Combine
     @Published var search = MusicPage()
     @Published var searchFilter: MusicSearchFilter = .all
     @Published var suggestions: [String] = []
+    @Published var suggestionItems: [MusicItem] = []
     @Published var libraryPages: [String: MusicPage] = [:]
     @Published var detail: MusicPage?
     @Published var detailItem: MusicItem?
@@ -32,6 +33,9 @@ import Combine
     private var removedPlaylistEntries: [String: Set<String>] = [:]
     private var pendingRemovals = Set<String>()
     private var suggestionQuery = ""
+    private var suggestionRequest = UUID()
+    private var searchRequest = UUID()
+    private var personalizedSearch = false
     private var identityTask: Task<Void, Never>?
     private var subscription: AnyCancellable?
     private var generation = UUID()
@@ -60,7 +64,7 @@ import Combine
         generation = UUID(); let generation = generation
         identityTask?.cancel()
         let session = sessions.current
-        home = MusicPage(); explore = MusicPage(); search = MusicPage(); suggestions = []
+        home = MusicPage(); explore = MusicPage(); search = MusicPage(); suggestions = []; suggestionItems = []
         mixes = MusicPage(); mixesLoaded = false; mixesLoading = false; mixesError = nil
         libraryPages = [:]; likedIDs = []; detail = nil; detailItem = nil; detailHistory = []
         likeOverrides = [:]; pendingLikes = []
@@ -121,43 +125,55 @@ import Combine
         } catch is CancellationError { }
         catch { if generation == self.generation { mixesError = error.localizedDescription } }
     }
-    func search(_ query: String, more: Bool = false) async {
+    func search(_ query: String, more: Bool = false, personalized: Bool = false) async {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let filter = searchFilter
         let generation = generation
-        if more && loadingMore { return }
+        if more && (loadingMore || term != currentQuery || search.continuation == nil) { return }
+        if !more { searchRequest = UUID(); personalizedSearch = personalized }
+        let request = searchRequest
+        let personalized = personalizedSearch
         currentQuery = term
         if !more { search = MusicPage(); searchError = nil }
         guard !term.isEmpty else { searchLoading = false; return }
         if more { loadingMore = true } else { searchLoading = true }
         defer {
-            if currentQuery == term && generation == self.generation && filter == searchFilter { searchLoading = false; loadingMore = false }
+            if request == searchRequest && generation == self.generation { searchLoading = false; loadingMore = false }
         }
         do {
             if !more { try await Task.sleep(for: .milliseconds(300)) }
             await api.setSession(sessions.current)
             guard generation == self.generation else { throw CancellationError() }
-            let page = try await api.search(term, filter: filter, continuation: more ? search.continuation : nil)
+            let page = try await api.search(term, filter: filter, continuation: more ? search.continuation : nil, personalized: personalized)
             try Task.checkCancellation()
-            guard currentQuery == term, generation == self.generation, filter == searchFilter else { return }
+            guard request == searchRequest, currentQuery == term, generation == self.generation, filter == searchFilter else { return }
             if more {
                 var seen = Set(search.items.map(\.id))
                 search.items += page.items.filter { seen.insert($0.id).inserted }
                 search.continuation = page.continuation == search.continuation ? nil : page.continuation
             } else { search = page }
         } catch is CancellationError { }
-        catch { if currentQuery == term && generation == self.generation && filter == searchFilter { searchError = error.localizedDescription } }
+        catch { if request == searchRequest && generation == self.generation && filter == searchFilter { searchError = error.localizedDescription } }
     }
     func loadSuggestions(_ query: String) async {
         let generation = generation
+        suggestionRequest = UUID()
+        let request = suggestionRequest
+        if suggestionQuery != query { suggestions = []; suggestionItems = [] }
         suggestionQuery = query
-        guard !query.isEmpty else { suggestions = []; return }
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { suggestions = []; suggestionItems = []; return }
         do {
             try await Task.sleep(for: .milliseconds(200))
+            await api.setSession(sessions.current)
+            guard generation == self.generation else { return }
             let values = try await api.suggestions(query)
             try Task.checkCancellation()
-            if generation == self.generation && suggestionQuery == query { suggestions = values }
-        } catch { }
+            if generation == self.generation && request == suggestionRequest {
+                suggestions = values.queries; suggestionItems = values.items
+            }
+        } catch {
+            if generation == self.generation && request == suggestionRequest { suggestions = []; suggestionItems = [] }
+        }
     }
     func loadLibrary() async {
         guard sessions.connected, !libraryLoading else { return }

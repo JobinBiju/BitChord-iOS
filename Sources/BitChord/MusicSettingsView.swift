@@ -50,12 +50,22 @@ struct MusicSettingsView: View {
                     Picker("Theme", selection: $store.appearance) { ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) } }
                         .accessibilityIdentifier("appearance-theme")
                 }
+                Section("Downloads") {
+                    Picker("Download quality", selection: Binding(
+                        get: { store.downloadQuality.bitrate },
+                        set: { store.downloadQuality = $0 == 128_000 ? .standard : .high }
+                    )) {
+                        Text("Standard").tag(128_000)
+                        Text("High").tag(320_000)
+                    }
+                    Toggle("Wi-Fi only", isOn: $store.wifiOnlyDownloads)
+                    LabeledContent("Downloaded songs", value: "\(store.snapshot.downloads?.count ?? 0)")
+                }
                 Section("Library") {
                     NavigationLink { MusicBackupView() } label: { Label("Backup and Restore", systemImage: "externaldrive") }
                         .accessibilityIdentifier("backup-settings")
                     Button { dismiss(); store.showsSpotifyImport = true } label: { Label("Import Spotify playlist", systemImage: "music.note.list") }
                     Button { dismiss(); store.showsImporter = true } label: { Label("Import audio files", systemImage: "square.and.arrow.down") }
-                    LabeledContent("Downloaded songs", value: "\(store.snapshot.downloads?.count ?? 0)")
                     LabeledContent("Local playlists", value: "\(store.snapshot.playlists.count)")
                 }
                 Section("About") {

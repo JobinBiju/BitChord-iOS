@@ -241,6 +241,12 @@ struct StreamingQualityPreferences: Equatable {
     }
 }
 
+enum DownloadQuality: String, Codable {
+    case standard = "STANDARD", high = "HIGH", losslessSource = "LOSSLESS"
+
+    var bitrate: Int { self == .standard ? 128_000 : 320_000 }
+}
+
 struct LibrarySnapshot: Codable {
     var favorites: Set<String> = []
     var imported: [Track] = []
@@ -264,6 +270,11 @@ struct LibrarySnapshot: Codable {
     var audioQuality: Int?
     var streamingQualityWiFi: StreamingQuality?
     var streamingQualityCellular: StreamingQuality?
+    var downloadQuality: DownloadQuality?
+    var wifiOnlyDownloads: Bool?
+    var effectiveDownloadQuality: DownloadQuality {
+        downloadQuality ?? (streamingPreferences.wifi.bitrate <= 128_000 ? .standard : .high)
+    }
     var streamingPreferences: StreamingQualityPreferences {
         let legacy = StreamingQuality(bitrate: audioQuality ?? 320_000)
         return .init(wifi: streamingQualityWiFi ?? legacy, cellular: streamingQualityCellular ?? legacy)

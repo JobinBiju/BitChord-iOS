@@ -15,6 +15,13 @@ enum YouTubeMusicError: LocalizedError {
 
 struct YouTubeHTTP: @unchecked Sendable {
     var send: @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
+    func unmeteredOnly() -> Self {
+        Self { request in
+            var allowed = request
+            allowed.allowsExpensiveNetworkAccess = false
+            return try await send(allowed)
+        }
+    }
     static func live() -> Self {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false

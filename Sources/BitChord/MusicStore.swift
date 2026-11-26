@@ -51,6 +51,20 @@ final class MusicStore: ObservableObject {
     @Published var playlistTrack: Track?
     @Published var downloading: [String: Double] = [:]
     var downloadTasks: [String: Task<Void, Never>] = [:]
+    var downloadsPausedForNetwork: Set<String> = []
+    @Published var downloadQuality: DownloadQuality = .high { didSet { persist() } }
+    @Published var wifiOnlyDownloads = true {
+        didSet {
+            persist()
+            if !restoring && oldValue != wifiOnlyDownloads {
+                reconcileDownloadNetwork(restartActive: wifiOnlyDownloads)
+            }
+        }
+    }
+    var downloadNetworkAllowed: Bool { !wifiOnlyDownloads || meteredConnection == false }
+    lazy var unmeteredDownloadHTTP = http.unmeteredOnly()
+    lazy var unmeteredDownloadAPI = YouTubeMusicClient(http: unmeteredDownloadHTTP)
+    lazy var unmeteredDownloadResolver = YouTubeStreamResolver(api: unmeteredDownloadAPI, http: unmeteredDownloadHTTP)
     @Published var libraryFilter = "All Songs"
     @Published var query = ""
     @Published var searchYouTube = false
@@ -87,13 +101,13 @@ final class MusicStore: ObservableObject {
     @Published var showQueueHistory = false { didSet { persist() } }
     @Published var streamingQuality = StreamingQualityPreferences(wifi: .high, cellular: .high) {
         didSet {
-            if oldValue.bitrate(metered: meteredConnection) != streamingBitrate { refreshStreamPrefetch() }
+            if oldValue.bitrate(metered: meteredConnection == true) != streamingBitrate { refreshStreamPrefetch() }
             persist()
         }
     }
     private let networkMonitor = NWPathMonitor()
-    private var meteredConnection = false
-    var streamingBitrate: Int { streamingQuality.bitrate(metered: meteredConnection) }
+    @Published private var meteredConnection: Bool?
+    var streamingBitrate: Int { streamingQuality.bitrate(metered: meteredConnection == true) }
     @Published var crossfadeSeconds: Double = 0 { didSet { persist() } }
     @Published var equalizer = EqualizerSettings() { didSet { updateEqualizer(); persist() } }
     @Published var loudness = LoudnessSettings() { didSet { updateLoudness(); persist() } }
@@ -211,6 +225,8 @@ final class MusicStore: ObservableObject {
         showQueueHistory = snapshot.showQueueHistory ?? false
         appearance = snapshot.appearance ?? "System"
         streamingQuality = snapshot.streamingPreferences
+        downloadQuality = snapshot.effectiveDownloadQuality
+        wifiOnlyDownloads = snapshot.wifiOnlyDownloads ?? true
         crossfadeSeconds = snapshot.crossfadeSeconds ?? 0
         sleepTimerFadeOut = snapshot.sleepTimerFadeOut ?? true
         lyricsOffsetMs = LyricsOffset.clamped(snapshot.lyricsOffsetMs ?? 0)
@@ -231,22 +247,23 @@ final class MusicStore: ObservableObject {
         if systemIntegration { configureRemoteCommands() }
         if systemIntegration {
             networkMonitor.pathUpdateHandler = { [weak self] path in
-                let metered = path.status == .satisfied && path.isExpensive
+                let metered = path.status == .satisfied ? path.isExpensive : nil
                 Task { @MainActor in self?.updateStreamingNetwork(metered: metered) }
             }
             networkMonitor.start(queue: DispatchQueue(label: "BitChord.NetworkPath"))
-        }
+        } else { meteredConnection = false }
         restoring = false
         resumeDownloads()
     }
 
     deinit { networkMonitor.cancel() }
 
-    func updateStreamingNetwork(metered: Bool) {
+    func updateStreamingNetwork(metered: Bool?) {
         guard meteredConnection != metered else { return }
         let previous = streamingBitrate
         meteredConnection = metered
         if previous != streamingBitrate { refreshStreamPrefetch() }
+        reconcileDownloadNetwork()
     }
 
     private func refreshStreamPrefetch() {
@@ -910,6 +927,8 @@ final class MusicStore: ObservableObject {
         snapshot.audioQuality = streamingQuality.wifi.bitrate
         snapshot.streamingQualityWiFi = streamingQuality.wifi
         snapshot.streamingQualityCellular = streamingQuality.cellular
+        snapshot.downloadQuality = downloadQuality
+        snapshot.wifiOnlyDownloads = wifiOnlyDownloads
         snapshot.queueTracks = queue.entries.map(\.track)
         snapshot.queueTiers = queue.entries.map(\.tier)
         snapshot.queueContextOrder = queue.entries.map(\.contextOrder)
@@ -934,10 +953,14 @@ final class MusicStore: ObservableObject {
         // changing the live player. Failed validation or storage leaves it intact.
         try storage.save(replacement)
         let previousBitrate = streamingBitrate
+        let previouslyWiFiOnly = wifiOnlyDownloads
         restoring = true
         defer {
             restoring = false
             if previousBitrate != streamingBitrate { refreshStreamPrefetch() }
+            if previouslyWiFiOnly != wifiOnlyDownloads {
+                reconcileDownloadNetwork(restartActive: wifiOnlyDownloads)
+            }
         }
         snapshot = replacement
         replayHistory = ReplayHistory(buckets: valid.listening)
@@ -949,6 +972,8 @@ final class MusicStore: ObservableObject {
         showQueueHistory = replacement.showQueueHistory ?? false
         appearance = replacement.appearance ?? "System"
         streamingQuality = replacement.streamingPreferences
+        downloadQuality = replacement.effectiveDownloadQuality
+        wifiOnlyDownloads = replacement.wifiOnlyDownloads ?? true
         crossfadeSeconds = replacement.crossfadeSeconds ?? 0
         sleepTimerFadeOut = replacement.sleepTimerFadeOut ?? true
         lyricsOffsetMs = LyricsOffset.clamped(replacement.lyricsOffsetMs ?? 0)

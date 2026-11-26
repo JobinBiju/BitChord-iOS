@@ -77,8 +77,18 @@ extension MusicStore {
         persist(); resumeDownloads()
     }
     func resumeDownloads() {
+        guard downloadNetworkAllowed else { return }
         let pending = (snapshot.pendingDownloads ?? []).filter { downloadTasks[$0.id] == nil }
         for track in pending.prefix(max(0, 2 - downloadTasks.count)) { startDownload(track) }
+    }
+    func reconcileDownloadNetwork(restartActive: Bool = false) {
+        if restartActive || !downloadNetworkAllowed {
+            for (id, task) in downloadTasks where snapshot.pendingDownloads?.contains(where: { $0.id == id }) == true {
+                downloadsPausedForNetwork.insert(id)
+                task.cancel()
+            }
+        }
+        resumeDownloads()
     }
     private func startDownload(_ track: Track) {
         guard let videoID = track.videoID else { return }
@@ -88,23 +98,28 @@ extension MusicStore {
             let filename = UUID().uuidString + ".m4a"
             let partial = AudioDownloadPartial(directory: storage.directory, videoID: videoID)
             let destination = folder.appendingPathComponent(filename)
-            let bitrate = streamingBitrate
+            let bitrate = downloadQuality.bitrate
+            let http = wifiOnlyDownloads ? unmeteredDownloadHTTP : self.http
+            let api = wifiOnlyDownloads ? unmeteredDownloadAPI : music.api
+            let resolver = wifiOnlyDownloads ? unmeteredDownloadResolver : streamResolver
             defer {
-                if Task.isCancelled { try? partial.discard() }
+                let reschedule = downloadsPausedForNetwork.remove(track.id) != nil &&
+                    snapshot.pendingDownloads?.contains(where: { $0.id == track.id }) == true
+                if Task.isCancelled && !reschedule { try? partial.discard() }
                 downloadTasks[track.id] = nil; downloading[track.id] = nil
-                snapshot.pendingDownloads?.removeAll { $0.id == track.id }
+                if !reschedule { snapshot.pendingDownloads?.removeAll { $0.id == track.id } }
                 persist(); resumeDownloads()
             }
             do {
-                await music.api.setSession(musicSession.current)
-                var stream = try await streamResolver.resolve(videoID, maxBitrate: bitrate)
+                await api.setSession(musicSession.current)
+                try Task.checkCancellation()
+                var stream = try await resolver.resolve(videoID, maxBitrate: bitrate)
                 try Task.checkCancellation()
                 rememberLoudness(videoID: videoID, decibels: stream.loudnessDB)
                 guard !stream.isHLS, stream.length > 0 else { throw YouTubeMusicError.unavailable("This stream cannot be downloaded as an audio file.") }
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let (handle, start) = try partial.open(for: stream)
                 defer { try? handle.close() }
-                let http = self.http
                 var offset = start
                 downloading[track.id] = Double(offset) / Double(stream.length)
                 var renewed = false
@@ -114,7 +129,7 @@ extension MusicStore {
                     do { data = try await YouTubeResourceLoader.fetch(stream: stream, start: offset, end: min(offset + 512 * 1024, stream.length) - 1, http: http) }
                     catch YouTubeMusicError.service(let code) where [401, 403, 410].contains(code) && !renewed {
                         renewed = true
-                        let replacement = try await streamResolver.resolve(videoID, maxBitrate: bitrate, excluding: [stream.client])
+                        let replacement = try await resolver.resolve(videoID, maxBitrate: bitrate, excluding: [stream.client])
                         guard let identity = stream.contentIdentity, replacement.contentIdentity == identity,
                               replacement.length == stream.length && replacement.mimeType == stream.mimeType else { throw YouTubeMusicError.unavailable("The audio format changed while downloading. Retry the download.") }
                         stream = replacement
@@ -135,7 +150,7 @@ extension MusicStore {
                     guard try await asset.load(.isPlayable) else { throw YouTubeMusicError.badResponse }
                     length = try await asset.load(.duration).seconds
                 } catch {
-                    try? partial.discard()
+                    if !Task.isCancelled { try? partial.discard() }
                     throw error
                 }
                 var downloaded = track
@@ -198,7 +213,8 @@ struct DownloadJobsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(track.title).font(.subheadline)
-                            if let progress = store.downloading[track.id] { ProgressView(value: progress) }
+                            if !store.downloadNetworkAllowed { Text("Waiting for Wi-Fi").font(.caption).foregroundStyle(.secondary) }
+                            else if let progress = store.downloading[track.id] { ProgressView(value: progress) }
                             else { Text("Queued").font(.caption).foregroundStyle(.secondary) }
                         }
                         Button { store.cancelDownload(track.id) } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain).accessibilityLabel("Cancel download")

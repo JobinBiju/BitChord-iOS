@@ -23,6 +23,8 @@ import Foundation
                 "shuffle_enabled":{"type":"bool","value":"true"},
                 "audio_quality_wifi":{"type":"string","value":"LOSSLESS"},
                 "audio_quality_cellular":{"type":"string","value":"LOW"},
+                "audio_quality_download":{"type":"string","value":"STANDARD"},
+                "wifi_only_downloads":{"type":"bool","value":"false"},
                 "equalizer_enabled":{"type":"bool","value":"true"},
                 "equalizer_mode":{"type":"string","value":"MANUAL"},
                 "equalizer_bands":{"type":"string","value":"6,4,1.5,0,0,0,0"},
@@ -51,6 +53,11 @@ import Foundation
             check("connection quality uses the metered preference",
                   preferences.bitrate(metered: false) == 320_000 && preferences.bitrate(metered: true) == 64_000,
                   "A metered network selects cellular quality while Wi-Fi and Ethernet use the other preference")
+            check("download preferences round trip independently of streaming",
+                  mapped.downloadQuality == .standard && mapped.wifiOnlyDownloads == false &&
+                  exported.settings["audio_quality_download"]?.text == "STANDARD" &&
+                  exported.settings["wifi_only_downloads"]?.boolean == false,
+                  "The backup retains download quality and network policy in their own settings")
             let encodedBackup = String(decoding: try exported.encoded(), as: UTF8.self)
             check("backup excludes credentials and device records", imported.settings["lastfm_session_key"] == nil && imported.settings["downloaded_tracks"] == nil && !encodedBackup.contains("synthetic-secret") && !encodedBackup.contains("synthetic-device-file"),
                   "Source credential and device-local exclusions are enforced on import and export")
@@ -111,6 +118,25 @@ import Foundation
                   onCellular == 64_000 && store.streamingBitrate == 320_000 && store.player === deck &&
                   store.position == 14 && store.queue.entries.map(\.id) == occurrences,
                   "The active quality follows the connection while the player and queue stay in place")
+            let recorder = RequestRecorder()
+            let simulated = YouTubeHTTP { request in
+                await recorder.record(request)
+                throw URLError(.notConnectedToInternet)
+            }
+            let downloadStorage = LibraryStorage(directory: directory.appendingPathComponent("DownloadPolicy"))
+            let downloadStore = MusicStore(storage: downloadStorage, resources: directory, http: simulated, systemIntegration: false)
+            downloadStore.updateStreamingNetwork(metered: true)
+            let song = Track(id: "download-policy", title: "Fixture audio", artist: "", album: "", duration: 60,
+                             artwork: 0, videoID: "abcdefghijk")
+            downloadStore.download(song)
+            let waiting = downloadStore.downloadTasks.isEmpty && downloadStore.snapshot.pendingDownloads?.first?.id == song.id
+            downloadStore.updateStreamingNetwork(metered: false)
+            let active = downloadStore.downloadTasks[song.id]
+            if let active { await active.value }
+            let requests = await recorder.requests
+            check("Wi-Fi-only jobs wait and resume with unmetered requests",
+                  waiting && active != nil && !requests.isEmpty && requests.allSatisfy { !$0.allowsExpensiveNetworkAccess },
+                  "No job starts on a metered network and every resumed request opts out of metered access")
             let before = try Data(contentsOf: storage.stateURL)
             var future = imported; future.version = 2
             var refused = false

@@ -217,6 +217,8 @@ struct BitChordBackup: Codable, Sendable {
         result.settings["audio_quality"] = .string(quality.wifi.rawValue)
         result.settings["audio_quality_wifi"] = .string(quality.wifi.rawValue)
         result.settings["audio_quality_cellular"] = .string(quality.cellular.rawValue)
+        result.settings["audio_quality_download"] = .string(snapshot.effectiveDownloadQuality.rawValue)
+        result.settings["wifi_only_downloads"] = .bool(snapshot.wifiOnlyDownloads ?? true)
         result.settings["autoplay"] = .bool(snapshot.autoplayEnabled ?? true)
         result.settings["show_queue_history"] = .bool(snapshot.showQueueHistory ?? false)
         result.settings["sleep_timer_fade_out"] = .bool(snapshot.sleepTimerFadeOut ?? true)
@@ -257,6 +259,8 @@ struct BitChordBackup: Codable, Sendable {
         result.streamingQualityWiFi = settings["audio_quality_wifi"]?.text.flatMap(StreamingQuality.init(rawValue:)) ?? legacyQuality
         result.streamingQualityCellular = settings["audio_quality_cellular"]?.text.flatMap(StreamingQuality.init(rawValue:)) ?? legacyQuality
         result.audioQuality = result.streamingQualityWiFi?.bitrate
+        result.downloadQuality = settings["audio_quality_download"]?.text.flatMap(DownloadQuality.init(rawValue:)) ?? .high
+        result.wifiOnlyDownloads = settings["wifi_only_downloads"]?.boolean ?? true
         result.queueRepeat = settings["repeat_mode"]?.integer == 1 ? .one : settings["repeat_mode"]?.integer == 2 ? .all : .off
         result.queueShuffle = settings["shuffle_enabled"]?.boolean ?? false
         var eq = EqualizerSettings()

@@ -88,7 +88,7 @@ extension MusicStore {
             let filename = UUID().uuidString + ".m4a"
             let partial = AudioDownloadPartial(directory: storage.directory, videoID: videoID)
             let destination = folder.appendingPathComponent(filename)
-            let bitrate = audioQuality
+            let bitrate = streamingBitrate
             defer {
                 if Task.isCancelled { try? partial.discard() }
                 downloadTasks[track.id] = nil; downloading[track.id] = nil

@@ -46,20 +46,30 @@ import Foundation
             check("backup retains unported preferences and Replay", exported.listening == imported.listening && exported.settings["future_preference"] == imported.settings["future_preference"] && exported.settings["pinned_playlists"] == imported.settings["pinned_playlists"],
                   "Unknown preferences, string sets, future fields and exact 64-bit listening counters survive import/export")
             check("backup preserves Android connection quality", exported.settings["audio_quality_wifi"]?.text == "LOSSLESS" && exported.settings["audio_quality_cellular"]?.text == "LOW",
-                  "The Apple quality fallback does not erase distinct Android Wi-Fi and cellular choices")
+                  "Distinct Android Wi-Fi and cellular choices survive export, including the source preference")
+            let preferences = mapped.streamingPreferences
+            check("connection quality uses the metered preference",
+                  preferences.bitrate(metered: false) == 320_000 && preferences.bitrate(metered: true) == 64_000,
+                  "A metered network selects cellular quality while Wi-Fi and Ethernet use the other preference")
             let encodedBackup = String(decoding: try exported.encoded(), as: UTF8.self)
             check("backup excludes credentials and device records", imported.settings["lastfm_session_key"] == nil && imported.settings["downloaded_tracks"] == nil && !encodedBackup.contains("synthetic-secret") && !encodedBackup.contains("synthetic-device-file"),
                   "Source credential and device-local exclusions are enforced on import and export")
 
             var native = mapped
             native.volume = 0.35; native.searchHistory = ["ഹൃദയം", "Music, with \"quotes\""]
-            native.appearance = "System"; native.audioQuality = 64_000
+            native.appearance = "System"; native.streamingQualityWiFi = .normal
             let nativeFile = try BitChordBackup.decode(BitChordBackup.export(native).encoded())
             let nativeRestored = nativeFile.restoring(into: LibrarySnapshot())
-            check("Apple backup query and volume roundtrip", nativeRestored.searchHistory == native.searchHistory && nativeRestored.volume == native.volume && nativeRestored.appearance == "System" && nativeRestored.audioQuality == 64_000,
+            check("Apple backup query and volume roundtrip", nativeRestored.searchHistory == native.searchHistory && nativeRestored.volume == native.volume && nativeRestored.appearance == "System" && nativeRestored.audioQuality == 128_000,
                   "Apple-only query history and app volume roundtrip without conflating Android entity history")
-            check("changed quality updates portable preferences", nativeFile.settings["audio_quality_wifi"]?.text == "LOW" && nativeFile.settings["audio_quality_cellular"]?.text == "LOW",
-                  "A user change to the native quality setting is exported to Android")
+            check("changing Wi-Fi quality preserves cellular quality",
+                  nativeFile.settings["audio_quality_wifi"]?.text == "MEDIUM" && nativeFile.settings["audio_quality_cellular"]?.text == "LOW" &&
+                  nativeRestored.streamingPreferences == .init(wifi: .normal, cellular: .low),
+                  "The two native preferences round trip independently")
+            let oldNative = LibrarySnapshot(audioQuality: 128_000).streamingPreferences
+            check("legacy single quality migrates to both connections",
+                  oldNative == .init(wifi: .normal, cellular: .normal),
+                  "An existing Apple library keeps its selected quality on both networks")
 
             var wrongTypes = imported
             wrongTypes.settings["autoplay"] = .string("false")
@@ -93,6 +103,14 @@ import Foundation
             let saved = try storage.load()
             check("restore commits settings and history together", store.appearance == "Light" && store.equalizer == mapped.equalizer && saved.appearance == "Light" && saved.backupArchive?.listening == imported.listening && saved.queuePosition == 14,
                   "Live settings and the atomic on-disk snapshot agree after restore")
+            let deck = store.player
+            store.updateStreamingNetwork(metered: true)
+            let onCellular = store.streamingBitrate
+            store.updateStreamingNetwork(metered: false)
+            check("changing connections updates stream choice without replacing playback",
+                  onCellular == 64_000 && store.streamingBitrate == 320_000 && store.player === deck &&
+                  store.position == 14 && store.queue.entries.map(\.id) == occurrences,
+                  "The active quality follows the connection while the player and queue stay in place")
             let before = try Data(contentsOf: storage.stateURL)
             var future = imported; future.version = 2
             var refused = false

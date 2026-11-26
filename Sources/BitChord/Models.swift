@@ -216,6 +216,31 @@ struct SavedPlaylist: Identifiable, Codable {
     var trackIDs: [String]
 }
 
+enum StreamingQuality: String, Codable {
+    case low = "LOW", normal = "MEDIUM", high = "HIGH", losslessSource = "LOSSLESS"
+
+    var bitrate: Int {
+        switch self {
+        case .low: 64_000
+        case .normal: 128_000
+        case .high, .losslessSource: 320_000
+        }
+    }
+
+    init(bitrate: Int) {
+        self = bitrate <= 64_000 ? .low : bitrate <= 128_000 ? .normal : .high
+    }
+}
+
+struct StreamingQualityPreferences: Equatable {
+    var wifi: StreamingQuality
+    var cellular: StreamingQuality
+
+    func bitrate(metered: Bool) -> Int {
+        (metered ? cellular : wifi).bitrate
+    }
+}
+
 struct LibrarySnapshot: Codable {
     var favorites: Set<String> = []
     var imported: [Track] = []
@@ -237,6 +262,12 @@ struct LibrarySnapshot: Codable {
     var autoplayEnabled: Bool?
     var appearance: String?
     var audioQuality: Int?
+    var streamingQualityWiFi: StreamingQuality?
+    var streamingQualityCellular: StreamingQuality?
+    var streamingPreferences: StreamingQualityPreferences {
+        let legacy = StreamingQuality(bitrate: audioQuality ?? 320_000)
+        return .init(wifi: streamingQualityWiFi ?? legacy, cellular: streamingQualityCellular ?? legacy)
+    }
     var searchHistory: [String]?
     var crossfadeSeconds: Double?
     var sleepTimerFadeOut: Bool?

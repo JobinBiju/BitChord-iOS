@@ -2,6 +2,7 @@ import Foundation
 import Combine
 import AVFoundation
 import MediaPlayer
+import Network
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -84,7 +85,15 @@ final class MusicStore: ObservableObject {
     @Published var playbackRate: Float = 1 { didSet { cancelFade(); if isPlaying { player.rate = playbackRate }; updateNowPlaying(); persist() } }
     @Published var autoplayEnabled = true { didSet { persist() } }
     @Published var showQueueHistory = false { didSet { persist() } }
-    @Published var audioQuality = 320_000 { didSet { persist() } }
+    @Published var streamingQuality = StreamingQualityPreferences(wifi: .high, cellular: .high) {
+        didSet {
+            if oldValue.bitrate(metered: meteredConnection) != streamingBitrate { refreshStreamPrefetch() }
+            persist()
+        }
+    }
+    private let networkMonitor = NWPathMonitor()
+    private var meteredConnection = false
+    var streamingBitrate: Int { streamingQuality.bitrate(metered: meteredConnection) }
     @Published var crossfadeSeconds: Double = 0 { didSet { persist() } }
     @Published var equalizer = EqualizerSettings() { didSet { updateEqualizer(); persist() } }
     @Published var loudness = LoudnessSettings() { didSet { updateLoudness(); persist() } }
@@ -201,7 +210,7 @@ final class MusicStore: ObservableObject {
         autoplayEnabled = snapshot.autoplayEnabled ?? true
         showQueueHistory = snapshot.showQueueHistory ?? false
         appearance = snapshot.appearance ?? "System"
-        audioQuality = snapshot.audioQuality ?? 320_000
+        streamingQuality = snapshot.streamingPreferences
         crossfadeSeconds = snapshot.crossfadeSeconds ?? 0
         sleepTimerFadeOut = snapshot.sleepTimerFadeOut ?? true
         lyricsOffsetMs = LyricsOffset.clamped(snapshot.lyricsOffsetMs ?? 0)
@@ -220,8 +229,30 @@ final class MusicStore: ObservableObject {
         message = loadFailure
         observePlayer()
         if systemIntegration { configureRemoteCommands() }
+        if systemIntegration {
+            networkMonitor.pathUpdateHandler = { [weak self] path in
+                let metered = path.status == .satisfied && path.isExpensive
+                Task { @MainActor in self?.updateStreamingNetwork(metered: metered) }
+            }
+            networkMonitor.start(queue: DispatchQueue(label: "BitChord.NetworkPath"))
+        }
         restoring = false
         resumeDownloads()
+    }
+
+    deinit { networkMonitor.cancel() }
+
+    func updateStreamingNetwork(metered: Bool) {
+        guard meteredConnection != metered else { return }
+        let previous = streamingBitrate
+        meteredConnection = metered
+        if previous != streamingBitrate { refreshStreamPrefetch() }
+    }
+
+    private func refreshStreamPrefetch() {
+        guard !restoring else { return }
+        cancelPrefetch()
+        schedulePrefetch()
     }
 
     /// The lyric sweep follows the media clock every display frame, not the
@@ -487,7 +518,7 @@ final class MusicStore: ObservableObject {
         playbackTask = Task {
             do {
                 await music.api.setSession(musicSession.current)
-                let stream = try await streamResolver.resolve(videoID, maxBitrate: audioQuality, excluding: refusedClients)
+                let stream = try await streamResolver.resolve(videoID, maxBitrate: streamingBitrate, excluding: refusedClients)
                 try Task.checkCancellation()
                 guard generation == playbackGeneration, current.videoID == videoID else { return }
                 currentStream = stream
@@ -569,7 +600,7 @@ final class MusicStore: ObservableObject {
                     item = AVPlayerItem(url: local)
                 }
                 else if let videoID = entry.track.videoID {
-                    let resolved = try await streamResolver.resolve(videoID, maxBitrate: audioQuality)
+                    let resolved = try await streamResolver.resolve(videoID, maxBitrate: streamingBitrate)
                     stream = resolved
                     rememberLoudness(videoID: videoID, decibels: resolved.loudnessDB)
                     if resolved.isHLS { item = AVPlayerItem(asset: AVURLAsset(url: resolved.url, options: ["AVURLAssetHTTPHeaderFieldsKey": resolved.headers])) }
@@ -876,7 +907,9 @@ final class MusicStore: ObservableObject {
         snapshot.autoplayEnabled = autoplayEnabled
         snapshot.showQueueHistory = showQueueHistory
         snapshot.appearance = appearance
-        snapshot.audioQuality = audioQuality
+        snapshot.audioQuality = streamingQuality.wifi.bitrate
+        snapshot.streamingQualityWiFi = streamingQuality.wifi
+        snapshot.streamingQualityCellular = streamingQuality.cellular
         snapshot.queueTracks = queue.entries.map(\.track)
         snapshot.queueTiers = queue.entries.map(\.tier)
         snapshot.queueContextOrder = queue.entries.map(\.contextOrder)
@@ -900,8 +933,12 @@ final class MusicStore: ObservableObject {
         // Commit settings and retained Replay data in one atomic write before
         // changing the live player. Failed validation or storage leaves it intact.
         try storage.save(replacement)
+        let previousBitrate = streamingBitrate
         restoring = true
-        defer { restoring = false }
+        defer {
+            restoring = false
+            if previousBitrate != streamingBitrate { refreshStreamPrefetch() }
+        }
         snapshot = replacement
         replayHistory = ReplayHistory(buckets: valid.listening)
         listeningRecorder.stopped()
@@ -911,7 +948,7 @@ final class MusicStore: ObservableObject {
         autoplayEnabled = replacement.autoplayEnabled ?? true
         showQueueHistory = replacement.showQueueHistory ?? false
         appearance = replacement.appearance ?? "System"
-        audioQuality = replacement.audioQuality ?? 320_000
+        streamingQuality = replacement.streamingPreferences
         crossfadeSeconds = replacement.crossfadeSeconds ?? 0
         sleepTimerFadeOut = replacement.sleepTimerFadeOut ?? true
         lyricsOffsetMs = LyricsOffset.clamped(replacement.lyricsOffsetMs ?? 0)

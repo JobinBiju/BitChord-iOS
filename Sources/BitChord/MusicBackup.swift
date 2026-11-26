@@ -213,14 +213,10 @@ struct BitChordBackup: Codable, Sendable {
         result.versionName = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         result.exportedAt = ISO8601DateFormatter().string(from: now)
         result.settings = result.settings.filter { !excludedKeys.contains($0.key) }
-        let quality = snapshot.audioQuality ?? 320_000
-        let originalQuality = result.restoring(into: LibrarySnapshot()).audioQuality
-        // A single Apple quality setting cannot represent separate Android
-        // Wi-Fi/cellular ceilings. Keep them unless the user changed the setting.
-        if result.settings["audio_quality_wifi"] == nil || quality != originalQuality {
-            let choice = quality <= 64_000 ? "LOW" : quality <= 128_000 ? "MEDIUM" : "HIGH"
-            for key in ["audio_quality", "audio_quality_wifi", "audio_quality_cellular"] { result.settings[key] = .string(choice) }
-        }
+        let quality = snapshot.streamingPreferences
+        result.settings["audio_quality"] = .string(quality.wifi.rawValue)
+        result.settings["audio_quality_wifi"] = .string(quality.wifi.rawValue)
+        result.settings["audio_quality_cellular"] = .string(quality.cellular.rawValue)
         result.settings["autoplay"] = .bool(snapshot.autoplayEnabled ?? true)
         result.settings["show_queue_history"] = .bool(snapshot.showQueueHistory ?? false)
         result.settings["sleep_timer_fade_out"] = .bool(snapshot.sleepTimerFadeOut ?? true)
@@ -257,8 +253,10 @@ struct BitChordBackup: Codable, Sendable {
         result.sleepTimerFadeOut = settings["sleep_timer_fade_out"]?.boolean ?? true
         result.lyricsOffsetMs = LyricsOffset.clamped(settings["lyrics_offset_ms"]?.integer ?? 0)
         result.appearance = ["SYSTEM": "System", "LIGHT": "Light", "DARK": "Dark"][settings["theme_mode"]?.text ?? ""] ?? "Dark"
-        let quality = settings["audio_quality_wifi"]?.text ?? settings["audio_quality"]?.text ?? "HIGH"
-        result.audioQuality = quality == "LOW" ? 64_000 : quality == "MEDIUM" ? 128_000 : 320_000
+        let legacyQuality = settings["audio_quality"]?.text.flatMap(StreamingQuality.init(rawValue:)) ?? .high
+        result.streamingQualityWiFi = settings["audio_quality_wifi"]?.text.flatMap(StreamingQuality.init(rawValue:)) ?? legacyQuality
+        result.streamingQualityCellular = settings["audio_quality_cellular"]?.text.flatMap(StreamingQuality.init(rawValue:)) ?? legacyQuality
+        result.audioQuality = result.streamingQualityWiFi?.bitrate
         result.queueRepeat = settings["repeat_mode"]?.integer == 1 ? .one : settings["repeat_mode"]?.integer == 2 ? .all : .off
         result.queueShuffle = settings["shuffle_enabled"]?.boolean ?? false
         var eq = EqualizerSettings()

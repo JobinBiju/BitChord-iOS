@@ -17,11 +17,8 @@ struct MusicSettingsView: View {
                     }.accessibilityIdentifier("equalizer-settings")
                     Toggle("Autoplay similar songs", isOn: $store.autoplayEnabled)
                     Toggle("Show queue history", isOn: $store.showQueueHistory)
-                    Picker("Audio quality", selection: $store.audioQuality) {
-                        Text("Low").tag(64_000)
-                        Text("Normal").tag(128_000)
-                        Text("High").tag(320_000)
-                    }
+                    qualityPicker("Wi-Fi audio quality", quality: $store.streamingQuality.wifi)
+                    qualityPicker("Cellular audio quality", quality: $store.streamingQuality.cellular)
                     VStack(alignment: .leading) {
                         HStack { Text("Crossfade"); Spacer(); Text(store.crossfadeSeconds == 0 ? "Off" : "\(Int(store.crossfadeSeconds)) seconds").foregroundStyle(.secondary) }
                         Slider(value: $store.crossfadeSeconds, in: 0...12, step: 1).accessibilityLabel("Crossfade duration")
@@ -72,6 +69,16 @@ struct MusicSettingsView: View {
         #if os(macOS)
         .frame(width: 520, height: 650)
         #endif
+    }
+    private func qualityPicker(_ title: String, quality: Binding<StreamingQuality>) -> some View {
+        Picker(title, selection: Binding(
+            get: { quality.wrappedValue.bitrate },
+            set: { quality.wrappedValue = StreamingQuality(bitrate: $0) }
+        )) {
+            Text("Low").tag(64_000)
+            Text("Normal").tag(128_000)
+            Text("High").tag(320_000)
+        }
     }
 }
 

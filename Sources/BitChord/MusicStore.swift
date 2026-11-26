@@ -767,9 +767,23 @@ final class MusicStore: ObservableObject {
     func savePlaylist() {
         let name = playlistName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, !queue.entries.isEmpty else { return }
-        snapshot.playlists.append(SavedPlaylist(name: name, trackIDs: queue.entries.map(\.track.id)))
-        queue.entries.forEach { remember($0.track) }
-        persist(); playlistName = ""; toast("Playlist saved to your library")
+        createLocalPlaylist(name, tracks: queue.entries.map(\.track))
+        playlistName = ""
+    }
+    func createLocalPlaylist(_ name: String, tracks: [Track]) {
+        guard !tracks.isEmpty else { return }
+        snapshot.playlists.append(SavedPlaylist(name: name, trackIDs: tracks.map(\.id)))
+        tracks.forEach { remember($0) }
+        persist()
+        toast("Playlist saved to your library")
+    }
+    func addToLocalPlaylist(_ id: UUID, tracks: [Track]) -> Bool {
+        guard !tracks.isEmpty, let index = snapshot.playlists.firstIndex(where: { $0.id == id }) else { return false }
+        snapshot.playlists[index].trackIDs.append(contentsOf: tracks.map(\.id))
+        tracks.forEach { remember($0) }
+        persist()
+        toast("Added to playlist")
+        return true
     }
     func saveYouTubePlaylist() {
         let name = playlistName.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -31,7 +31,7 @@ struct ContentView: View {
         .sheet(isPresented: $store.showsYouTube) { MusicAccountView(sessions: store.musicSession).environmentObject(store) }
         .sheet(isPresented: $store.showsSpotifyImport) { MusicSpotifyImportView(api: store.music.api, http: store.http).environmentObject(store) }
         .sheet(isPresented: $store.showsReplay) { MusicReplayView().environmentObject(store) }
-        .sheet(item: $store.playlistTrack) { track in MusicPlaylistPicker(music: store.music, track: track).environmentObject(store) }
+        .sheet(item: $store.playlistTrack) { track in MusicPlaylistPicker(music: store.music, tracks: [track]).environmentObject(store) }
         .fileImporter(isPresented: $store.showsImporter, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls): Task { await store.importAudio(urls) }

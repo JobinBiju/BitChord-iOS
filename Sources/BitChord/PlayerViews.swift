@@ -780,9 +780,22 @@ struct PlayerPage: View {
 
 struct QueueContents: View {
     @EnvironmentObject private var store: MusicStore
+    @ViewState private var selecting = false
+    @ViewState private var selection: Set<UUID> = []
+    @ViewState private var historyExpanded = false
+    @ViewState private var playlistSelection: PlaylistSelection?
     var showsCurrent = true
+
+    private struct PlaylistSelection: Identifiable {
+        let id = UUID()
+        let tracks: [Track]
+    }
+
     var body: some View {
         let upcoming = store.queue.upcoming
+        let history = store.showQueueHistory ? Array(store.queue.history) : []
+        let selectable = history + upcoming
+        let selected = selectable.filter { selection.contains($0.id) }
         VStack(alignment: .leading, spacing: 14) {
             if showsCurrent {
             Text("NOW PLAYING").font(.system(size: 10, weight: .bold)).tracking(1.5).foregroundStyle(Color.bitChord)
@@ -795,22 +808,35 @@ struct QueueContents: View {
             Divider().padding(.vertical, 6)
             }
             HStack {
-                Text("Up Next").font(.title3.bold())
+                Text(selecting ? "\(selected.count) selected" : "Up Next").font(.title3.bold())
                 Spacer()
-            }
-            HStack(spacing: 12) {
-                queueOption("shuffle", label: "Shuffle", selected: store.shuffleEnabled) { store.toggleShuffle() }
-                queueOption(store.queue.repeatMode.symbol, label: "Repeat: \(store.queue.repeatMode.rawValue)", selected: store.queue.repeatMode != .off) {
-                    store.queue.repeatMode = store.queue.repeatMode.next
+                if selecting {
+                    Button("Select All") {
+                        selection = Set(selectable.map(\.id))
+                        if !history.isEmpty { historyExpanded = true }
+                    }.disabled(selectable.isEmpty)
+                    Button("Done", action: endSelection)
+                } else if !selectable.isEmpty {
+                    Button("Select") { selecting = true }
                 }
-                queueOption("infinity", label: "Autoplay", selected: store.autoplayEnabled) { store.autoplayEnabled.toggle() }
-                Spacer()
             }
-            if store.showQueueHistory && !store.queue.history.isEmpty {
-                DisclosureGroup("Previously Played") {
-                    ForEach(store.queue.history) { entry in
-                        queueTrackButton(entry) { store.replayQueueHistory(entry) }
-                            .padding(.vertical, 4)
+            if selecting {
+                selectionActions(selected)
+            } else {
+                HStack(spacing: 12) {
+                    queueOption("shuffle", label: "Shuffle", selected: store.shuffleEnabled) { store.toggleShuffle() }
+                    queueOption(store.queue.repeatMode.symbol, label: "Repeat: \(store.queue.repeatMode.rawValue)", selected: store.queue.repeatMode != .off) {
+                        store.queue.repeatMode = store.queue.repeatMode.next
+                    }
+                    queueOption("infinity", label: "Autoplay", selected: store.autoplayEnabled) { store.autoplayEnabled.toggle() }
+                    Spacer()
+                }
+            }
+            if !history.isEmpty {
+                DisclosureGroup("Previously Played", isExpanded: $historyExpanded) {
+                    ForEach(history) { entry in
+                        if selecting { selectionRow(entry) }
+                        else { queueTrackButton(entry) { store.replayQueueHistory(entry) }.padding(.vertical, 4) }
                     }
                 }
             }
@@ -822,30 +848,21 @@ struct QueueContents: View {
                         .foregroundStyle(Color.quiet)
                         .accessibilityAddTraits(.isHeader)
                 }
-                HStack(spacing: 9) {
-                    queueTrackButton(entry) { store.selectQueue(entry) }
-                        .contextMenu {
-                            Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
-                                store.queue.moveToPlayNext(entry.id)
-                            }
-                        }
-                    SymbolButton(symbol: "arrow.up", label: "Move \(entry.track.title) earlier", size: 12, color: .quiet) {
-                        store.queue.moveUp(entry.id)
-                    }.disabled(startsSection)
-                    SymbolButton(symbol: "minus.circle", label: "Remove \(entry.track.title) from queue", size: 16, color: .quiet) { store.queue.remove(entry.id) }
-                }.padding(.vertical, 3)
-                    .draggable(entry.id.uuidString)
-                    .dropDestination(for: String.self) { values, _ in
-                        guard let value = values.first, let id = UUID(uuidString: value),
-                              let from = store.queue.entries.firstIndex(where: { $0.id == id }),
-                              let to = store.queue.entries.firstIndex(where: { $0.id == entry.id }) else { return false }
-                        return store.queue.moveUpcoming(from: from, to: to)
-                    }
+                if selecting { selectionRow(entry) }
+                else { upcomingRow(entry, startsSection: startsSection) }
             }
-            savePlaylistButton.padding(.top, 10)
+            if !selecting { savePlaylistButton.padding(.top, 10) }
             if store.notice == "Playlist saved to your library" {
                 Label("Saved to your library", systemImage: "checkmark.circle").font(.caption).foregroundStyle(Color.quiet)
             }
+        }
+        .onChange(of: selectable.map(\.id)) { _, liveIDs in
+            selection.formIntersection(liveIDs)
+            if liveIDs.isEmpty { endSelection() }
+        }
+        .sheet(item: $playlistSelection) { request in
+            MusicPlaylistPicker(music: store.music, tracks: request.tracks, onSaved: endSelection)
+                .environmentObject(store)
         }
         .alert("Save queue as a playlist", isPresented: $store.showsPlaylistPrompt) {
             TextField("Playlist name", text: $store.playlistName)
@@ -856,18 +873,83 @@ struct QueueContents: View {
             }
         } message: { Text("Keep these songs together in your library.") }
     }
-    private func queueTrackButton(_ entry: QueueEntry, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func endSelection() {
+        selecting = false
+        selection.removeAll()
+    }
+    private func selectionActions(_ entries: [QueueEntry]) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack { selectionButtons(entries) }
+            VStack(alignment: .leading) { selectionButtons(entries) }
+        }.buttonStyle(.bordered)
+    }
+    @ViewBuilder private func selectionButtons(_ entries: [QueueEntry]) -> some View {
+        let tracks = entries.map(\.track)
+        Button("Add to Playlist", systemImage: "text.badge.plus") {
+            playlistSelection = PlaylistSelection(tracks: tracks)
+        }.disabled(tracks.isEmpty)
+        Button("Download", systemImage: "arrow.down.circle") {
+            store.download(tracks)
+            endSelection()
+        }.disabled(!tracks.contains(where: \.isYouTube))
+        Button("Remove", systemImage: "minus.circle", role: .destructive) {
+            store.queue.remove(Set(entries.map(\.id)))
+            endSelection()
+        }.disabled(tracks.isEmpty)
+    }
+    private func selectionRow(_ entry: QueueEntry) -> some View {
+        let selected = selection.contains(entry.id)
+        return Button {
+            if selected { selection.remove(entry.id) }
+            else { selection.insert(entry.id) }
+        } label: {
             HStack(spacing: 11) {
-                TrackArtwork(track: entry.track).frame(width: 36, height: 36)
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(entry.track.title).font(.system(size: 13, weight: .medium))
-                    Text(entry.track.artist).font(.system(size: 10)).foregroundStyle(Color.quiet)
-                }.lineLimit(1)
-                Spacer()
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? Color.bitChord : Color.quiet)
+                queueTrackLabel(entry)
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .padding(.vertical, 4)
+    }
+    private func upcomingRow(_ entry: QueueEntry, startsSection: Bool) -> some View {
+        HStack(spacing: 9) {
+            queueTrackButton(entry) { store.selectQueue(entry) }
+                .contextMenu {
+                    Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                        store.queue.moveToPlayNext(entry.id)
+                    }
+                }
+            SymbolButton(symbol: "arrow.up", label: "Move \(entry.track.title) earlier", size: 12, color: .quiet) {
+                store.queue.moveUp(entry.id)
+            }.disabled(startsSection)
+            SymbolButton(symbol: "minus.circle", label: "Remove \(entry.track.title) from queue", size: 16, color: .quiet) {
+                store.queue.remove(entry.id)
+            }
+        }
+        .padding(.vertical, 3)
+        .draggable(entry.id.uuidString)
+        .dropDestination(for: String.self) { values, _ in
+            guard let value = values.first, let id = UUID(uuidString: value),
+                  let from = store.queue.entries.firstIndex(where: { $0.id == id }),
+                  let to = store.queue.entries.firstIndex(where: { $0.id == entry.id }) else { return false }
+            return store.queue.moveUpcoming(from: from, to: to)
+        }
+    }
+    private func queueTrackButton(_ entry: QueueEntry, action: @escaping () -> Void) -> some View {
+        Button(action: action) { queueTrackLabel(entry) }.buttonStyle(.plain)
+    }
+    private func queueTrackLabel(_ entry: QueueEntry) -> some View {
+        HStack(spacing: 11) {
+            TrackArtwork(track: entry.track).frame(width: 36, height: 36)
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(entry.track.title).font(.system(size: 13, weight: .medium))
+                Text(entry.track.artist).font(.system(size: 10)).foregroundStyle(Color.quiet)
+            }.lineLimit(1)
+            Spacer()
+        }.contentShape(Rectangle())
     }
     private func heading(for tier: QueueTier) -> String {
         switch tier {

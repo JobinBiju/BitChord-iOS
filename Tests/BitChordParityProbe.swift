@@ -257,6 +257,13 @@ actor RequestRecorder {
             check("shuffle order survives a relaunch",
                   shuffled.index == 3 && shuffled.entries.map(\.contextOrder) == (0...5).map(Optional.some),
                   "Persisted occurrence positions reconstruct the collection even after a shuffled start")
+            var edited = PlaybackQueue()
+            edited.start([songs[0], songs[1], songs[0], songs[0], songs[2]], at: 2)
+            let beforeRemoval = edited.entries
+            edited.remove([beforeRemoval[0].id, beforeRemoval[2].id, beforeRemoval[4].id])
+            check("bulk queue removal preserves the current occurrence",
+                  edited.index == 1 && edited.entries.map(\.id) == [1, 2, 3].map { beforeRemoval[$0].id },
+                  "Removing selected history and future rows never removes the current song or an unselected duplicate")
         } catch { check("unexpected error", false, error.localizedDescription) }
         for result in await SpotifyImportChecks.run(root: root) {
             check(result.step, result.passed, result.detail)

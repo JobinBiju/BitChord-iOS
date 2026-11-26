@@ -150,6 +150,13 @@ struct PlaybackQueue {
         entries.remove(at: found)
         if found < index { index -= 1 }
     }
+    mutating func remove(_ ids: Set<UUID>) {
+        guard entries.indices.contains(index), !ids.isEmpty else { return }
+        let playing = entries[index].id
+        let removedFromHistory = history.filter { ids.contains($0.id) }.count
+        entries.removeAll { $0.id != playing && ids.contains($0.id) }
+        index -= removedFromHistory
+    }
     mutating func moveUp(_ id: UUID) {
         guard let found = entries.firstIndex(where: { $0.id == id }) else { return }
         _ = moveUpcoming(from: found, to: found - 1)

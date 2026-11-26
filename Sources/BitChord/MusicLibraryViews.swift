@@ -77,24 +77,47 @@ struct MusicPlaylistPicker: View {
     @EnvironmentObject private var store: MusicStore
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var music: YouTubeMusicStore
-    let track: Track
+    let tracks: [Track]
+    var onSaved: () -> Void = {}
     @ViewState private var title = ""
     @ViewState private var busy = false
     @ViewState private var error: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack { Text("Add to Playlist").font(.title2.bold()); Spacer(); Button("Done") { dismiss() }.disabled(busy) }
-            Text(track.title).foregroundStyle(.secondary)
+            Text(tracks.count == 1 ? tracks[0].title : "\(tracks.count) songs").foregroundStyle(.secondary)
             if let error { Text(error).foregroundStyle(.red).font(.callout) }
             HStack {
                 TextField("New playlist name", text: $title).textFieldStyle(.roundedBorder)
-                Button("Create") { create() }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
+                Menu("Create") {
+                    Button("On This Device") {
+                        store.createLocalPlaylist(title.trimmingCharacters(in: .whitespacesAndNewlines), tracks: tracks)
+                        finish()
+                    }
+                    if canSaveToYouTube { Button("On YouTube Music") { create() } }
+                }
+                .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
             }
             if busy { ProgressView() }
             ScrollView {
                 LazyVStack(spacing: 0) {
+                    if !store.snapshot.playlists.isEmpty {
+                        Text("On This Device").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                        ForEach(store.snapshot.playlists) { playlist in
+                            Button {
+                                if store.addToLocalPlaylist(playlist.id, tracks: tracks) { finish() }
+                            } label: {
+                                Label(playlist.name, systemImage: "music.note.list")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.vertical, 9).contentShape(Rectangle())
+                            }.buttonStyle(.plain).disabled(busy)
+                        }
+                    }
+                    if canSaveToYouTube && !music.userPlaylists.isEmpty {
+                        Text("YouTube Music").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     ForEach(music.userPlaylists) { playlist in
-                        if let id = playlist.browseID {
+                        if canSaveToYouTube, let id = playlist.browseID {
                             Button { add(to: id) } label: {
                                 HStack(spacing: 12) {
                                     MusicArtwork(url: playlist.artworkURL).frame(width: 45, height: 45).clipShape(RoundedRectangle(cornerRadius: 7))
@@ -105,30 +128,39 @@ struct MusicPlaylistPicker: View {
                         }
                     }
                 }
-                if music.libraryPages["Playlists"]?.continuation != nil {
+                if canSaveToYouTube && music.libraryPages["Playlists"]?.continuation != nil {
                     Button("More playlists") { Task { await music.moreLibrary("Playlists") } }
                 }
             }
-        }.padding(24).task { await music.loadLibrary() }
+        }.padding(24).task { if canSaveToYouTube { await music.loadLibrary() } }
         #if os(macOS)
         .frame(width: 480, height: 550)
         #endif
     }
+    private var videoIDs: [String] { tracks.compactMap(\.videoID) }
+    private var canSaveToYouTube: Bool { store.musicSession.connected && !tracks.isEmpty && tracks.count == videoIDs.count }
+    private func finish() {
+        onSaved()
+        dismiss()
+    }
     private func create() {
-        guard let video = track.videoID else { return }
+        guard canSaveToYouTube else { return }
+        let ids = videoIDs
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true; error = nil
         Task {
             defer { busy = false }
-            do { _ = try await music.api.createPlaylist(title, videoIDs: [video]); store.toast("Playlist created"); dismiss() }
+            do { _ = try await music.api.createPlaylist(name, videoIDs: ids); store.toast("Playlist created"); finish() }
             catch { self.error = error.localizedDescription }
         }
     }
     private func add(to id: String) {
-        guard let video = track.videoID else { return }
+        guard canSaveToYouTube else { return }
+        let ids = videoIDs
         busy = true; error = nil
         Task {
             defer { busy = false }
-            do { try await music.api.addTracks([video], to: id); store.toast("Added to playlist"); dismiss() }
+            do { try await music.api.addTracks(ids, to: id); store.toast("Added to playlist"); finish() }
             catch { self.error = error.localizedDescription }
         }
     }

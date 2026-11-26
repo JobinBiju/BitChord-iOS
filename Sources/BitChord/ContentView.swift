@@ -26,6 +26,7 @@ struct ContentView: View {
         #endif
         .modifier(PlayerPresentation(isPresented: $store.showsPlayer, namespace: playerTransition))
         .sheet(isPresented: $store.showsQueue) { QueueSheet().environmentObject(store) }
+        .sheet(isPresented: $store.showsDownloads) { DownloadManagerView().environmentObject(store) }
         .preferredColorScheme(detailPresented ? .dark : store.appearance == "System" ? nil : store.appearance == "Dark" ? .dark : .light)
         .sheet(isPresented: $store.showsSettings) { MusicSettingsView().environmentObject(store) }
         .sheet(isPresented: $store.showsYouTube) { MusicAccountView(sessions: store.musicSession).environmentObject(store) }
@@ -280,6 +281,9 @@ struct PageHeader: View {
                 HStack(spacing: 11) { BitChordMark().fill(Color.primary).frame(width: 39, height: 26); Text("BitChord").font(.system(size: 31, weight: .bold)).tracking(-0.6) }
             } else { Text(store.tab.rawValue).font(.system(size: 34, weight: .bold)).tracking(-0.5) }
             Spacer()
+            if store.hasDownloadActivity {
+                DownloadManagerButton()
+            }
             if !wide {
                 Button { store.showsSettings = true } label: {
                     Image(systemName: "gearshape").font(.system(size: 21)).frame(width: 40, height: 40)
@@ -400,7 +404,10 @@ struct LibraryPage: View {
             Picker("Library filter", selection: $store.libraryFilter) {
                 ForEach(["All Songs", "Favorites", "Downloads", "Imported", "Playlists"], id: \.self) { Text($0) }
             }.pickerStyle(.segmented)
-            DownloadJobsView()
+            if store.libraryFilter == "Downloads" {
+                Button("Download activity", systemImage: "arrow.down.circle") { store.showsDownloads = true }
+                    .buttonStyle(.bordered)
+            }
             if store.importing { ProgressView("Importing your music…").padding() }
             if store.libraryFilter == "Playlists" {
                 if store.snapshot.playlists.isEmpty {

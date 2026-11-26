@@ -55,7 +55,78 @@ struct AudioDownloadPartial {
     }
 }
 
+struct DownloadActivity {
+    struct Row: Identifiable {
+        enum State {
+            case waitingForWiFi, queued, running(Double), failed(String), finished
+        }
+        let track: Track
+        let state: State
+        var id: String { track.id }
+    }
+
+    let rows: [Row]
+    let pending: Int
+    let finished: Int
+    let failed: Int
+    let progress: Double
+
+    init(snapshot: LibrarySnapshot, running: [String: Double], networkAllowed: Bool) {
+        let pending = (snapshot.pendingDownloads ?? []).indexedByID
+        let completed = (snapshot.downloads ?? []).indexedByID
+        let errors = snapshot.downloadErrors ?? [:]
+        let saved = errors.isEmpty ? [:] : (snapshot.savedTracks ?? []).filter { errors[$0.id] != nil }.indexedByID
+        let order = (snapshot.downloadActivityOrder ?? []) + (snapshot.pendingDownloads ?? []).map(\.id) + errors.keys.sorted()
+        var seen = Set<String>()
+        var activeCount = 0
+        var finishedCount = 0
+        var failedCount = 0
+        var progressSum = 0.0
+        rows = order.compactMap { id -> Row? in
+            guard seen.insert(id).inserted else { return nil }
+            if let track = pending[id] {
+                activeCount += 1
+                if !networkAllowed { return Row(track: track, state: .waitingForWiFi) }
+                if let progress = running[id] {
+                    progressSum += progress
+                    return Row(track: track, state: .running(progress))
+                }
+                return Row(track: track, state: .queued)
+            }
+            if let error = errors[id], let track = saved[id] {
+                failedCount += 1
+                progressSum += 1
+                return Row(track: track, state: .failed(error))
+            }
+            if let track = completed[id] {
+                finishedCount += 1
+                progressSum += 1
+                return Row(track: track, state: .finished)
+            }
+            return nil
+        }
+        self.pending = activeCount
+        self.finished = finishedCount
+        self.failed = failedCount
+        progress = rows.isEmpty ? 0 : progressSum / Double(rows.count)
+    }
+}
+
+private extension Array where Element == Track {
+    var indexedByID: [String: Track] {
+        Dictionary(map { ($0.id, $0) }, uniquingKeysWith: { previous, _ in previous })
+    }
+}
+
 extension MusicStore {
+    var hasDownloadActivity: Bool {
+        snapshot.downloadActivityOrder?.isEmpty == false ||
+        snapshot.pendingDownloads?.isEmpty == false ||
+        snapshot.downloadErrors?.isEmpty == false
+    }
+    var downloadActivity: DownloadActivity {
+        DownloadActivity(snapshot: snapshot, running: downloading, networkAllowed: downloadNetworkAllowed)
+    }
     func normalizeDownloadedAudio(_ track: Track, at url: URL) {
         // Migrate only files this app downloaded, never user-imported audio.
         guard track.isYouTube,
@@ -68,11 +139,15 @@ extension MusicStore {
     }
     func download(_ tracks: [Track]) {
         var pending = snapshot.pendingDownloads ?? []
+        var activity = downloadActivity.rows.map(\.id)
+        var recorded = Set(activity)
         var seen = Set(pending.map(\.id) + (snapshot.downloads ?? []).map(\.id) + Array(downloadTasks.keys))
         for track in tracks where track.isYouTube && seen.insert(track.id).inserted {
             pending.append(track); remember(track)
+            if recorded.insert(track.id).inserted { activity.append(track.id) }
             snapshot.downloadErrors?[track.id] = nil
         }
+        snapshot.downloadActivityOrder = activity
         snapshot.pendingDownloads = pending
         persist(); resumeDownloads()
     }
@@ -184,13 +259,27 @@ extension MusicStore {
         }
     }
     func cancelDownload(_ id: String) {
-        let track = snapshot.pendingDownloads?.first { $0.id == id } ?? tracks.first { $0.id == id }
-        snapshot.pendingDownloads?.removeAll { $0.id == id }
-        snapshot.downloadErrors?[id] = nil
-        if let task = downloadTasks[id] {
-            task.cancel()
-        } else if let videoID = track?.videoID {
-            try? AudioDownloadPartial(directory: storage.directory, videoID: videoID).discard()
+        cancelDownloads([id])
+    }
+    func cancelPendingDownloads() {
+        cancelDownloads(Set((snapshot.pendingDownloads ?? []).map(\.id)))
+    }
+    func clearDownloadActivity() {
+        guard snapshot.pendingDownloads?.isEmpty != false else { return }
+        snapshot.downloadActivityOrder = []
+        cancelDownloads(Set((snapshot.downloadErrors ?? [:]).keys))
+    }
+    private func cancelDownloads(_ ids: Set<String>) {
+        let candidates = ((snapshot.pendingDownloads ?? []) + (snapshot.savedTracks ?? [])).indexedByID
+        snapshot.pendingDownloads?.removeAll { ids.contains($0.id) }
+        snapshot.downloadActivityOrder?.removeAll { ids.contains($0) }
+        for id in ids {
+            snapshot.downloadErrors?[id] = nil
+            if let task = downloadTasks[id] {
+                task.cancel()
+            } else if let videoID = candidates[id]?.videoID {
+                try? AudioDownloadPartial(directory: storage.directory, videoID: videoID).discard()
+            }
         }
         persist()
     }
@@ -198,42 +287,114 @@ extension MusicStore {
         guard let downloaded = snapshot.downloads?.first(where: { $0.id == track.id }), let file = downloaded.file, file.hasPrefix("downloads/"), let url = storage.localURL(file) else { return }
         do {
             try FileManager.default.removeItem(at: url)
-            snapshot.downloads?.removeAll { $0.id == track.id }; persist(); toast("Download removed")
+            snapshot.downloads?.removeAll { $0.id == track.id }
+            snapshot.downloadActivityOrder?.removeAll { $0 == track.id }
+            persist(); toast("Download removed")
         } catch { message = error.localizedDescription }
     }
 }
 
-struct DownloadJobsView: View {
+struct DownloadManagerButton: View {
     @EnvironmentObject private var store: MusicStore
+
     var body: some View {
-        if !(store.snapshot.pendingDownloads ?? []).isEmpty || !(store.snapshot.downloadErrors ?? [:]).isEmpty {
-            VStack(alignment: .leading, spacing: 13) {
-                Text("Downloads").font(.headline)
-                ForEach(store.snapshot.pendingDownloads ?? []) { track in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(track.title).font(.subheadline)
-                            if !store.downloadNetworkAllowed { Text("Waiting for Wi-Fi").font(.caption).foregroundStyle(.secondary) }
-                            else if let progress = store.downloading[track.id] { ProgressView(value: progress) }
-                            else { Text("Queued").font(.caption).foregroundStyle(.secondary) }
-                        }
-                        Button { store.cancelDownload(track.id) } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain).accessibilityLabel("Cancel download")
-                    }
+        let activity = store.downloadActivity
+        Button { store.showsDownloads = true } label: {
+            ZStack {
+                if activity.pending > 0 {
+                    Circle().strokeBorder(.secondary.opacity(0.25), lineWidth: 2)
+                    Circle().trim(from: 0, to: activity.progress)
+                        .stroke(Color.bitChord, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
                 }
-                ForEach((store.snapshot.downloadErrors ?? [:]).keys.sorted(), id: \.self) { id in
-                    if let track = store.tracks.first(where: { $0.id == id }) {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(track.title).font(.subheadline)
-                                Text(store.snapshot.downloadErrors?[id] ?? "Download failed").font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Button("Retry") { store.download(track) }
-                            Button { store.cancelDownload(id) } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain).accessibilityLabel("Dismiss download error")
-                        }
-                    }
-                }
-            }.padding(16).background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                Image(systemName: activity.failed > 0 && activity.pending == 0 ? "exclamationmark.arrow.circlepath" : "arrow.down")
+                    .font(.system(size: 15, weight: .semibold))
+            }
+            .frame(width: 28, height: 28)
+            .frame(width: 40, height: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Download activity")
+        .accessibilityValue(activity.pending > 0 ? activity.progress.formatted(.percent.precision(.fractionLength(0))) : "")
+    }
+}
+
+struct DownloadManagerView: View {
+    @EnvironmentObject private var store: MusicStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let activity = store.downloadActivity
+        NavigationStack {
+            Group {
+                if activity.rows.isEmpty {
+                    ContentUnavailableView("No Recent Downloads", systemImage: "arrow.down.circle")
+                } else {
+                    List {
+                        Section {
+                            if activity.pending > 0 { ProgressView(value: activity.progress) }
+                            if activity.pending > 0 { LabeledContent("Pending", value: "\(activity.pending)") }
+                            if activity.finished > 0 { LabeledContent("Completed", value: "\(activity.finished)") }
+                            if activity.failed > 0 { LabeledContent("Failed", value: "\(activity.failed)") }
+                        }
+                        Section {
+                            ForEach(activity.rows) { row in activityRow(row) }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Downloads")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if activity.pending > 0 {
+                        Button("Cancel All", role: .destructive) { store.cancelPendingDownloads() }
+                    } else if !activity.rows.isEmpty {
+                        Button("Clear Activity") { store.clearDownloadActivity() }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 460, minHeight: 530)
+        #endif
+    }
+
+    private func activityRow(_ row: DownloadActivity.Row) -> some View {
+        HStack(spacing: 12) {
+            TrackArtwork(track: row.track).frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(row.track.title).lineLimit(2)
+                if !row.track.artist.isEmpty { Text(row.track.artist).font(.caption).foregroundStyle(.secondary) }
+                switch row.state {
+                case .waitingForWiFi: status("Waiting for Wi-Fi")
+                case .queued: status("Queued")
+                case .running(let progress):
+                    ProgressView(value: progress)
+                    status(progress.formatted(.percent.precision(.fractionLength(0))))
+                case .failed(let error): status(error)
+                case .finished: status("Downloaded")
+                }
+            }
+            Spacer(minLength: 6)
+            switch row.state {
+            case .failed:
+                Button("Retry") { store.download(row.track) }.buttonStyle(.bordered)
+                Button("Dismiss download error", systemImage: "xmark") { store.cancelDownload(row.id) }
+                    .buttonStyle(.borderless).labelStyle(.iconOnly)
+            case .finished:
+                Image(systemName: "checkmark.circle").foregroundStyle(Color.bitChord).accessibilityHidden(true)
+            default:
+                Button("Cancel download", systemImage: "xmark.circle") { store.cancelDownload(row.id) }
+                    .buttonStyle(.borderless).labelStyle(.iconOnly)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func status(_ text: String) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary)
     }
 }

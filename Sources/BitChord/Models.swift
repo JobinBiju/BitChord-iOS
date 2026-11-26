@@ -285,6 +285,7 @@ struct LibrarySnapshot: Codable {
     var lyricsOffsetMs: Int?
     var pendingDownloads: [Track]?
     var downloadErrors: [String: String]?
+    var downloadActivityOrder: [String]?
     var equalizer: EqualizerSettings?
     var loudness: LoudnessSettings?
     var loudnessByVideoID: [String: Double]?

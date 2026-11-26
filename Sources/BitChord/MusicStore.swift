@@ -38,6 +38,7 @@ final class MusicStore: ObservableObject {
     @Published var showsSettings = false
     @Published var showsYouTube = false
     @Published var showsImporter = false
+    @Published var showsDownloads = false
     @Published var showsSpotifyImport = false
     @Published var showsReplay = false
     @Published var replayLanding: ReplayChart?

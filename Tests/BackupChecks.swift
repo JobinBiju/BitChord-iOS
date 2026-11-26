@@ -137,6 +137,28 @@ import Foundation
             check("Wi-Fi-only jobs wait and resume with unmetered requests",
                   waiting && active != nil && !requests.isEmpty && requests.allSatisfy { !$0.allowsExpensiveNetworkAccess },
                   "No job starts on a metered network and every resumed request opts out of metered access")
+            let completed = Track(id: "completed-download", title: "Completed fixture", artist: "", album: "",
+                                  duration: 60, artwork: 0, file: "downloads/fixture.m4a", videoID: "bcdefghijkl")
+            let pending = Track(id: "pending-download", title: "Pending fixture", artist: "", album: "",
+                                duration: 60, artwork: 0, videoID: "cdefghijklm")
+            downloadStore.updateStreamingNetwork(metered: true)
+            downloadStore.snapshot.downloads = [completed]
+            downloadStore.snapshot.downloadActivityOrder = [completed.id, song.id]
+            downloadStore.download(pending)
+            let summary = DownloadActivity(snapshot: downloadStore.snapshot, running: [pending.id: 0.5], networkAllowed: true)
+            check("download activity keeps batch order and outcomes",
+                  summary.rows.map(\.id) == [completed.id, song.id, pending.id] &&
+                  summary.finished == 1 && summary.failed == 1 && summary.pending == 1 &&
+                  abs(summary.progress - 2.5 / 3) < 0.00001,
+                  "Completed and failed rows remain beside new work and contribute to overall progress")
+            downloadStore.cancelPendingDownloads()
+            let settled = downloadStore.downloadActivity.rows.map(\.id)
+            downloadStore.clearDownloadActivity()
+            let cleared = try downloadStorage.load()
+            check("clearing download activity leaves offline songs intact",
+                  settled == [completed.id, song.id] && downloadStore.downloadActivity.rows.isEmpty &&
+                  cleared.pendingDownloads?.isEmpty == true && cleared.downloads == [completed],
+                  "Cancel All affects pending jobs, and clearing settled rows keeps the downloaded library")
             let before = try Data(contentsOf: storage.stateURL)
             var future = imported; future.version = 2
             var refused = false

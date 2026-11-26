@@ -258,6 +258,25 @@ import XCTest
         capture("33-iphone-lyrics-controls-restored")
     }
 
+    func testQueueArtworkReturnsToPlayer() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-screenshots"]
+        app.launchEnvironment["BITCHORD_UI_TEST_SESSION"] = UUID().uuidString
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["Open now playing"].waitForExistence(timeout: 15))
+        app.buttons["Open now playing"].tap()
+        let player = app.otherElements["now-playing"]
+        player.buttons["Show queue"].tap()
+        XCTAssertTrue(player.staticTexts["Up Next"].waitForExistence(timeout: 5))
+        XCTAssertFalse(player.buttons["Clear"].exists)
+        player.buttons["Show album artwork"].tap()
+        XCTAssertTrue(player.descendants(matching: .any).matching(identifier: "player-artwork").firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(player.staticTexts["Up Next"].exists)
+        XCTAssertTrue(player.buttons["Play"].isHittable)
+    }
+
     func testSystemVolumeKeepsLyricsImmersiveUntilInteraction() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

@@ -668,12 +668,18 @@ struct PlayerPage: View {
 
     private func compactIdentity(compact: Bool) -> some View {
         HStack(spacing: 8) {
+            Button {
+                revealControls()
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) {
+                    queueVisible = false; lyricsVisible = false
+                }
+            } label: {
+                TrackArtwork(track: store.current).frame(width: compact ? 44 : 72, height: compact ? 44 : 72)
+                    .clipShape(RoundedRectangle(cornerRadius: compact ? 7 : 10))
+            }.buttonStyle(.plain).accessibilityLabel("Show album artwork")
             Button(action: revealControls) {
-                HStack(spacing: 12) {
-                    TrackArtwork(track: store.current).frame(width: compact ? 44 : 72, height: compact ? 44 : 72)
-                        .clipShape(RoundedRectangle(cornerRadius: compact ? 7 : 10))
-                    titles(compact: true).frame(maxWidth: .infinity, alignment: .leading)
-                }.contentShape(Rectangle())
+                titles(compact: true).frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel("Show playback controls")
                 .accessibilityValue("\(store.current.title), \(store.current.artist)")
             favoriteButton

@@ -342,6 +342,7 @@ struct TrackRow: View {
     var playAction: (() -> Void)? = nil
     var showAlbum = false
     var playlistStyle = false
+    var removeFromPlaylist: (() -> Void)? = nil
     var active: Bool { store.current.id == track.id && (store.isPlaying || store.isBuffering) }
     var body: some View {
         HStack(spacing: 12) {
@@ -356,6 +357,10 @@ struct TrackRow: View {
                 if track.duration > 0 && !playlistStyle { Text(track.timeLabel).font(.system(size: 11)).monospacedDigit().foregroundStyle(Color.quiet) }
                 Menu {
                     MusicTrackActions(track: track)
+                    if let removeFromPlaylist {
+                        Divider()
+                        Button("Remove from Playlist", systemImage: "minus.circle", role: .destructive, action: removeFromPlaylist)
+                    }
                 } label: { Image(systemName: "ellipsis").font(.system(size: 17)).frame(width: 34, height: 44).contentShape(Rectangle()) }
                 .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("More actions for \(track.title)")
         }.padding(.vertical, playlistStyle ? 5 : 8).overlay(alignment: .bottom) {
@@ -379,6 +384,7 @@ struct TrackRow: View {
 struct CollectionPage: View {
     @EnvironmentObject private var store: MusicStore
     let collection: MusicCollection
+    private var editable: Bool { store.snapshot.playlists.contains { $0.id.uuidString == collection.id } }
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             ViewThatFits(in: .horizontal) {
@@ -388,10 +394,11 @@ struct CollectionPage: View {
             Divider()
             VStack(spacing: 0) {
                 ForEach(Array(store.tracks(in: collection).enumerated()), id: \.offset) { index, track in
-                    TrackRow(track: track, context: store.tracks(in: collection), contextIndex: index)
+                    TrackRow(track: track, context: store.tracks(in: collection), contextIndex: index,
+                        removeFromPlaylist: editable ? { store.removeTrack(at: index, from: collection) } : nil)
                 }
             }
-            Text("\(collection.trackIDs.count) songs").font(.footnote).foregroundStyle(Color.quiet)
+            Text("\(store.tracks(in: collection).count) songs").font(.footnote).foregroundStyle(Color.quiet)
         }.accessibilityElement(children: .contain).accessibilityIdentifier("local-collection-detail")
     }
     private var art: some View { PlaylistArtwork(tracks: store.tracks(in: collection)).clipShape(RoundedRectangle(cornerRadius: 15)) }

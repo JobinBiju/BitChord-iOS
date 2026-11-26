@@ -92,6 +92,32 @@ import Foundation
             do { try await failedRemoval.value; check("failed playlist removal keeps the song", false, "Unexpected success") }
             catch { check("failed playlist removal keeps the song", music.detail?.tracks.contains(where: { $0.playlistEntryID == second.playlistEntryID }) == true, "Failed server edits leave the playlist unchanged") }
         } catch { check("music mutation regression setup", false, error.localizedDescription) }
+        do {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("BitChord-local-mutation-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let storage = LibraryStorage(directory: directory)
+            let first = DemoCatalog.tracks[0], second = DemoCatalog.tracks[1]
+            let playlist = SavedPlaylist(name: "Duplicates", trackIDs: ["missing-file", first.id, second.id, first.id])
+            var snapshot = LibrarySnapshot()
+            snapshot.imported = [first, second]; snapshot.playlists = [playlist]
+            snapshot.queueTracks = [first, second, first]; snapshot.queueIndex = 1
+            try storage.save(snapshot)
+            let store = MusicStore(storage: storage, resources: directory,
+                http: YouTubeHTTP { _ in throw URLError(.notConnectedToInternet) }, systemIntegration: false)
+            let collection = MusicCollection(id: playlist.id.uuidString, title: playlist.name, subtitle: "", artwork: 0, trackIDs: playlist.trackIDs)
+            store.collection = collection
+            let queueBefore = store.queue.entries
+            store.removeTrack(at: 2, from: collection)
+            check("local playlist removes the selected occurrence", store.snapshot.playlists[0].trackIDs == ["missing-file", first.id, second.id] && store.tracks(in: collection).map(\.id) == [first.id, second.id],
+                "Missing files and duplicate songs do not shift the requested removal; stale collection values read the current list")
+            let persisted = try storage.load()
+            check("local playlist removal persists without changing playback", persisted.playlists[0].trackIDs == store.snapshot.playlists[0].trackIDs && store.collection?.trackIDs == persisted.playlists[0].trackIDs && store.queue.entries.map(\.id) == queueBefore.map(\.id) && store.queue.index == 1,
+                "The visible collection and disk update together while the playing queue keeps its occurrences")
+            store.removeTrack(at: 99, from: collection)
+            store.removeTrack(at: 0, from: MusicCollection.curated[0])
+            check("local playlist rejects invalid removal targets", store.snapshot.playlists[0].trackIDs == persisted.playlists[0].trackIDs,
+                "Out-of-range rows and curated collections cannot remove another playlist's songs")
+        } catch { check("local mutation regression setup", false, error.localizedDescription) }
         return checks
     }
 }

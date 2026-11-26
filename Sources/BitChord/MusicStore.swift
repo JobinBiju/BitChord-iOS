@@ -237,7 +237,23 @@ final class MusicStore: ObservableObject {
     }
 
     func tracks(in collection: MusicCollection) -> [Track] {
-        collection.trackIDs.compactMap { id in tracks.first { $0.id == id } }
+        let ids = snapshot.playlists.first { $0.id.uuidString == collection.id }?.trackIDs ?? collection.trackIDs
+        return ids.compactMap { id in tracks.first { $0.id == id } }
+    }
+    func removeTrack(at index: Int, from collection: MusicCollection) {
+        guard let playlistIndex = snapshot.playlists.firstIndex(where: { $0.id.uuidString == collection.id }) else { return }
+        // The visible list can omit missing files and contain the same song more
+        // than once. Map its row back to one occurrence in the saved playlist.
+        let available = Set(tracks.map(\.id))
+        let ids = snapshot.playlists[playlistIndex].trackIDs
+        let visibleIndices = ids.indices.filter { available.contains(ids[$0]) }
+        guard visibleIndices.indices.contains(index) else { return }
+        snapshot.playlists[playlistIndex].trackIDs.remove(at: visibleIndices[index])
+        if self.collection?.id == collection.id {
+            self.collection?.trackIDs = snapshot.playlists[playlistIndex].trackIDs
+            self.collection?.subtitle = "Your playlist · \(visibleIndices.count - 1) songs"
+        }
+        persist()
     }
     func selectTab(_ tab: AppTab) { self.tab = tab; collection = nil; music.closeDetail() }
     func favorite(_ track: Track) -> Bool {

@@ -70,6 +70,52 @@ enum FragmentedAudioChecks {
             let duration = try await AVURLAsset(url: temporary).load(.duration).seconds
             check("native fragmented AAC duration", abs(duration - 2) < 0.05,
                   "AVFoundation reports \(duration) seconds for two seconds of silence, within two AAC frames of encoder priming")
+
+            let staging = FileManager.default.temporaryDirectory.appendingPathComponent("BitChord-partial-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: staging) }
+            var rendition = stream
+            rendition.contentIdentity = "140:123456"
+            let partial = AudioDownloadPartial(directory: staging, videoID: stream.videoID)
+            let initial = try partial.open(for: rendition)
+            let split = data.count / 2
+            try initial.handle.write(contentsOf: normalized.prefix(split))
+            try initial.handle.close()
+
+            let reopened = AudioDownloadPartial(directory: staging, videoID: stream.videoID)
+            rendition.url = URL(string: "https://r2.googlevideo.com/videoplayback")!
+            let resumed = try reopened.open(for: rendition)
+            let offset = resumed.offset
+            let lastByte = rendition.length - 1
+            let continuation = YouTubeHTTP { request in
+                guard request.value(forHTTPHeaderField: "Range") == "bytes=\(split)-\(lastByte)" else {
+                    throw URLError(.badServerResponse)
+                }
+                return (Data(data.dropFirst(split)), HTTPURLResponse(url: request.url!, statusCode: 206, httpVersion: nil,
+                    headerFields: ["Content-Range": "bytes \(split)-\(lastByte)/\(data.count)"])!)
+            }
+            let remainder = try await YouTubeResourceLoader.fetch(stream: rendition, start: offset, end: lastByte, http: continuation)
+            try resumed.handle.write(contentsOf: remainder)
+            try resumed.handle.close()
+            let joined = try Data(contentsOf: reopened.audioURL)
+            check("partial audio resumes with a renewed URL",
+                  initial.offset == 0 && offset == Int64(split) && joined == normalized,
+                  "Reopening the saved rendition requests only missing bytes and produces the original normalized audio")
+
+            for replacement in ["140:654321", nil] as [String?] {
+                rendition.contentIdentity = replacement
+                let fresh = try reopened.open(for: rendition)
+                let empty = try Data(contentsOf: reopened.audioURL).isEmpty
+                check(replacement == nil ? "unidentified audio restarts" : "changed rendition restarts",
+                      fresh.offset == 0 && empty,
+                      "Bytes from an unverified rendition cannot be appended to the replacement")
+                try fresh.handle.write(contentsOf: normalized.prefix(split))
+                try fresh.handle.close()
+            }
+            try reopened.discard()
+            try reopened.discard()
+            check("discarding an incomplete download removes its checkpoint",
+                  !FileManager.default.fileExists(atPath: reopened.audioURL.path),
+                  "Cancelling can safely remove staged audio even after earlier cleanup")
         } catch {
             check("fragmented AAC regression", false, error.localizedDescription)
         }

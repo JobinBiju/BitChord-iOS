@@ -67,6 +67,6 @@ Add `--screen search --query Radiohead`, `--screen explore`, `--screen player`, 
 
 ## Remaining differences
 
-The original's NewPipe/EJS fallback, Opus/SABR support, Automix, additional lyrics providers, private Spotify account library, scrobbling, Discord presence, Listen Together, module sources, network music libraries, annual Replay stories, poster sharing, genre enrichment and Google Drive backup synchronization are not yet ported. Local JSON backup and restore are implemented. The download queue persists, but OS-managed background transfers and resuming a partial file still remain. Android-only integrations require Apple equivalents and their own entitlements/testing.
+The original's NewPipe/EJS fallback, Opus/SABR support, Automix, additional lyrics providers, private Spotify account library, scrobbling, Discord presence, Listen Together, module sources, network music libraries, annual Replay stories, poster sharing, genre enrichment and Google Drive backup synchronization are not yet ported. Local JSON backup and restore are implemented. The download queue and partial audio persist across relaunches. A retry resumes only when the audio rendition, format, and length still match. OS-managed background transfers remain outstanding. Android-only integrations require Apple equivalents and their own entitlements/testing.
 
 The original GPL-3.0 license is preserved in [LICENSE](LICENSE). See [CREDITS.md](CREDITS.md) for source provenance. No commercial recordings or account credentials are bundled.

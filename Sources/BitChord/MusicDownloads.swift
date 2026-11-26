@@ -1,6 +1,59 @@
 import Foundation
 import AVFoundation
+import CryptoKit
 import SwiftUI
+
+struct AudioDownloadPartial {
+    private struct Identity: Codable, Equatable {
+        let rendition: String
+        let length: Int64
+        let mimeType: String
+    }
+
+    let audioURL: URL
+    private let identityURL: URL
+
+    init(directory: URL, videoID: String) {
+        let key = SHA256.hash(data: Data(videoID.utf8)).map { String(format: "%02x", $0) }.joined()
+        let folder = directory.appendingPathComponent("download-parts", isDirectory: true)
+        audioURL = folder.appendingPathComponent(key + ".m4a")
+        identityURL = folder.appendingPathComponent(key + ".json")
+    }
+
+    func open(for stream: ResolvedAudio) throws -> (handle: FileHandle, offset: Int64) {
+        let files = FileManager.default
+        let identity = stream.contentIdentity.map {
+            Identity(rendition: $0, length: stream.length, mimeType: stream.mimeType)
+        }
+        let saved = (try? Data(contentsOf: identityURL)).flatMap { try? JSONDecoder().decode(Identity.self, from: $0) }
+        let size = (try? files.attributesOfItem(atPath: audioURL.path)[.size] as? NSNumber)?.int64Value
+        if let identity, saved == identity, let size, (0...stream.length).contains(size) {
+            let handle = try FileHandle(forWritingTo: audioURL)
+            do {
+                return (handle, Int64(try handle.seekToEnd()))
+            } catch {
+                try? handle.close()
+                throw error
+            }
+        }
+
+        try discard()
+        try files.createDirectory(at: audioURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: audioURL, options: .atomic)
+        if let identity {
+            try JSONEncoder().encode(identity).write(to: identityURL, options: .atomic)
+        }
+        return (try FileHandle(forWritingTo: audioURL), 0)
+    }
+
+    func discard() throws {
+        let files = FileManager.default
+        for url in [identityURL, audioURL] {
+            do { try files.removeItem(at: url) }
+            catch let error as CocoaError where error.code == .fileNoSuchFile { }
+        }
+    }
+}
 
 extension MusicStore {
     func normalizeDownloadedAudio(_ track: Track, at url: URL) {
@@ -33,25 +86,27 @@ extension MusicStore {
         downloadTasks[track.id] = Task {
             let folder = storage.directory.appendingPathComponent("downloads")
             let filename = UUID().uuidString + ".m4a"
-            let partial = folder.appendingPathComponent(filename + ".part")
+            let partial = AudioDownloadPartial(directory: storage.directory, videoID: videoID)
             let destination = folder.appendingPathComponent(filename)
+            let bitrate = audioQuality
             defer {
-                try? FileManager.default.removeItem(at: partial)
+                if Task.isCancelled { try? partial.discard() }
                 downloadTasks[track.id] = nil; downloading[track.id] = nil
                 snapshot.pendingDownloads?.removeAll { $0.id == track.id }
                 persist(); resumeDownloads()
             }
             do {
                 await music.api.setSession(musicSession.current)
-                var stream = try await streamResolver.resolve(videoID, maxBitrate: audioQuality)
+                var stream = try await streamResolver.resolve(videoID, maxBitrate: bitrate)
+                try Task.checkCancellation()
                 rememberLoudness(videoID: videoID, decibels: stream.loudnessDB)
                 guard !stream.isHLS, stream.length > 0 else { throw YouTubeMusicError.unavailable("This stream cannot be downloaded as an audio file.") }
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                FileManager.default.createFile(atPath: partial.path, contents: nil)
-                let handle = try FileHandle(forWritingTo: partial)
+                let (handle, start) = try partial.open(for: stream)
                 defer { try? handle.close() }
                 let http = self.http
-                var offset: Int64 = 0
+                var offset = start
+                downloading[track.id] = Double(offset) / Double(stream.length)
                 var renewed = false
                 while offset < stream.length {
                     try Task.checkCancellation()
@@ -59,50 +114,70 @@ extension MusicStore {
                     do { data = try await YouTubeResourceLoader.fetch(stream: stream, start: offset, end: min(offset + 512 * 1024, stream.length) - 1, http: http) }
                     catch YouTubeMusicError.service(let code) where [401, 403, 410].contains(code) && !renewed {
                         renewed = true
-                        let replacement = try await streamResolver.resolve(videoID, maxBitrate: audioQuality, excluding: [stream.client])
+                        let replacement = try await streamResolver.resolve(videoID, maxBitrate: bitrate, excluding: [stream.client])
                         guard let identity = stream.contentIdentity, replacement.contentIdentity == identity,
                               replacement.length == stream.length && replacement.mimeType == stream.mimeType else { throw YouTubeMusicError.unavailable("The audio format changed while downloading. Retry the download.") }
                         stream = replacement
                         rememberLoudness(videoID: videoID, decibels: stream.loudnessDB)
                         continue
                     }
+                    try Task.checkCancellation()
                     try handle.write(contentsOf: data)
                     offset += Int64(data.count)
                     downloading[track.id] = Double(offset) / Double(stream.length)
                 }
                 try handle.synchronize()
                 try Task.checkCancellation()
-                // Check the finished file before exposing it to the offline library.
-                try FileManager.default.moveItem(at: partial, to: destination)
-                let asset = AVURLAsset(url: destination)
+                // Validate the checkpoint before moving it into the offline library.
+                let asset = AVURLAsset(url: partial.audioURL)
+                let length: Double
                 do {
                     guard try await asset.load(.isPlayable) else { throw YouTubeMusicError.badResponse }
-                    var downloaded = track; downloaded.file = "downloads/\(filename)"
-                    if let address = track.artworkURL {
-                        for candidate in MusicArtworkSource.candidates(address, pixels: 1200) {
-                            guard let url = URL(string: candidate), url.scheme == "https",
-                                  let (art, response) = try? await http.send(URLRequest(url: url)), response.statusCode == 200,
-                                  let file = try? saveArtwork(art) else { continue }
-                            downloaded.artworkFile = file
-                            break
-                        }
+                    length = try await asset.load(.duration).seconds
+                } catch {
+                    try? partial.discard()
+                    throw error
+                }
+                var downloaded = track
+                downloaded.file = "downloads/\(filename)"
+                if length.isFinite && length > 0 { downloaded.duration = length }
+                if let address = track.artworkURL {
+                    for candidate in MusicArtworkSource.candidates(address, pixels: 1200) {
+                        try Task.checkCancellation()
+                        guard let url = URL(string: candidate), url.scheme == "https",
+                              let (art, response) = try? await http.send(URLRequest(url: url)), response.statusCode == 200 else { continue }
+                        try Task.checkCancellation()
+                        guard let file = try? saveArtwork(art) else { continue }
+                        downloaded.artworkFile = file
+                        break
                     }
-                    try Task.checkCancellation()
-                    let length = try await asset.load(.duration).seconds
-                    if length.isFinite && length > 0 { downloaded.duration = length }
-                    var values = snapshot.downloads ?? []
-                    values.removeAll { $0.id == track.id }; values.append(downloaded); snapshot.downloads = values
-                    remember(downloaded); persist(); toast("Downloaded \(track.title)")
-                } catch { try? FileManager.default.removeItem(at: destination); throw error }
+                }
+                try Task.checkCancellation()
+                try FileManager.default.moveItem(at: partial.audioURL, to: destination)
+                var values = snapshot.downloads ?? []
+                values.removeAll { $0.id == track.id }
+                values.append(downloaded)
+                snapshot.downloads = values
+                remember(downloaded)
+                try? partial.discard()
+                toast("Downloaded \(track.title)")
             } catch is CancellationError { }
             catch {
+                guard !Task.isCancelled else { return }
                 var errors = snapshot.downloadErrors ?? [:]; errors[track.id] = error.localizedDescription; snapshot.downloadErrors = errors
             }
         }
     }
     func cancelDownload(_ id: String) {
+        let track = snapshot.pendingDownloads?.first { $0.id == id } ?? tracks.first { $0.id == id }
         snapshot.pendingDownloads?.removeAll { $0.id == id }
-        downloadTasks[id]?.cancel(); persist()
+        snapshot.downloadErrors?[id] = nil
+        if let task = downloadTasks[id] {
+            task.cancel()
+        } else if let videoID = track?.videoID {
+            try? AudioDownloadPartial(directory: storage.directory, videoID: videoID).discard()
+        }
+        persist()
     }
     func removeDownload(_ track: Track) {
         guard let downloaded = snapshot.downloads?.first(where: { $0.id == track.id }), let file = downloaded.file, file.hasPrefix("downloads/"), let url = storage.localURL(file) else { return }
@@ -138,7 +213,7 @@ struct DownloadJobsView: View {
                             }
                             Spacer()
                             Button("Retry") { store.download(track) }
-                            Button { store.snapshot.downloadErrors?[id] = nil; store.persist() } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain).accessibilityLabel("Dismiss download error")
+                            Button { store.cancelDownload(id) } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain).accessibilityLabel("Dismiss download error")
                         }
                     }
                 }

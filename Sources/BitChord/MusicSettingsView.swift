@@ -16,6 +16,7 @@ struct MusicSettingsView: View {
                         LabeledContent("Equalizer", value: store.equalizer.enabled ? (store.equalizer.mode == .manual ? store.equalizer.preset.name : "Dynamic") : "Off")
                     }.accessibilityIdentifier("equalizer-settings")
                     Toggle("Autoplay similar songs", isOn: $store.autoplayEnabled)
+                    Toggle("Show queue history", isOn: $store.showQueueHistory)
                     Picker("Audio quality", selection: $store.audioQuality) {
                         Text("Low").tag(64_000)
                         Text("Normal").tag(128_000)

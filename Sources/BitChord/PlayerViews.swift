@@ -806,6 +806,14 @@ struct QueueContents: View {
                 queueOption("infinity", label: "Autoplay", selected: store.autoplayEnabled) { store.autoplayEnabled.toggle() }
                 Spacer()
             }
+            if store.showQueueHistory && !store.queue.history.isEmpty {
+                DisclosureGroup("Previously Played") {
+                    ForEach(store.queue.history) { entry in
+                        queueTrackButton(entry) { store.replayQueueHistory(entry) }
+                            .padding(.vertical, 4)
+                    }
+                }
+            }
             if upcoming.isEmpty { Text("All caught up. Add songs with Play Next or Add to Queue.").font(.subheadline).foregroundStyle(Color.quiet).padding(.vertical, 15) }
             ForEach(Array(upcoming.enumerated()), id: \.element.id) { index, entry in
                 let startsSection = index == 0 || upcoming[index - 1].tier != entry.tier
@@ -815,13 +823,7 @@ struct QueueContents: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 HStack(spacing: 9) {
-                    Button { store.selectQueue(entry) } label: {
-                        HStack(spacing: 11) {
-                            TrackArtwork(track: entry.track).frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 5))
-                            VStack(alignment: .leading, spacing: 3) { Text(entry.track.title).font(.system(size: 13, weight: .medium)); Text(entry.track.artist).font(.system(size: 10)).foregroundStyle(Color.quiet) }.lineLimit(1)
-                            Spacer()
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    queueTrackButton(entry) { store.selectQueue(entry) }
                         .contextMenu {
                             Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
                                 store.queue.moveToPlayNext(entry.id)
@@ -853,6 +855,19 @@ struct QueueContents: View {
                 Button("Save to YouTube Music") { store.saveYouTubePlaylist() }.disabled(store.playlistName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         } message: { Text("Keep these songs together in your library.") }
+    }
+    private func queueTrackButton(_ entry: QueueEntry, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 11) {
+                TrackArtwork(track: entry.track).frame(width: 36, height: 36)
+                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(entry.track.title).font(.system(size: 13, weight: .medium))
+                    Text(entry.track.artist).font(.system(size: 10)).foregroundStyle(Color.quiet)
+                }.lineLimit(1)
+                Spacer()
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
     private func heading(for tier: QueueTier) -> String {
         switch tier {

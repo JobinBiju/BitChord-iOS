@@ -183,6 +183,42 @@ actor RequestRecorder {
             check("queue sections survive relaunch and legacy queues still open",
                   matches && restoredQueue.entries.allSatisfy { $0.tier == .context },
                   "New snapshots preserve each occurrence's tier and old snapshots retain their playback order")
+            var timeline = PlaybackQueue()
+            timeline.start([songs[0], songs[1], songs[1], songs[3], songs[4], songs[5], songs[6], songs[7]],
+                           at: 1, tiers: [.context, .context, .manual, .manual, .context, .context, .recommendation, .recommendation])
+            let entries = timeline.entries
+            var jumped = timeline
+            let choseContext = jumped.select(entries[5].id)
+            check("jumping within a collection keeps bypassed manual songs upcoming",
+                  choseContext && jumped.entries[jumped.index].id == entries[5].id &&
+                  jumped.history.map(\.id) == [entries[0].id, entries[1].id, entries[4].id] &&
+                  jumped.upcoming.map(\.id) == [entries[2].id, entries[3].id, entries[6].id, entries[7].id],
+                  "Selecting a later collection entry moves the manually queued occurrences behind it")
+            jumped = timeline
+            let choseManual = jumped.select(entries[3].id)
+            check("jumping within manual queue consumes earlier manual entries",
+                  choseManual && jumped.entries[jumped.index].id == entries[3].id &&
+                  jumped.entries.map(\.id) == [0, 1, 3, 4, 5, 6, 7].map { entries[$0].id },
+                  "Selecting a manual entry skips earlier manual rows and preserves the collection")
+            jumped = timeline
+            let choseRecommendation = jumped.select(entries[6].id)
+            check("selecting a recommendation switches playback context",
+                  choseRecommendation && jumped.entries[jumped.index].tier == .context &&
+                  jumped.entries.map(\.id) == [0, 1, 6, 2, 3, 7].map { entries[$0].id },
+                  "Promotes the chosen occurrence, retains manually queued tracks, and drops the old collection")
+            jumped = timeline
+            jumped.start(timeline.entries.map(\.track), at: 3, tiers: timeline.entries.map(\.tier))
+            let prior = jumped.entries
+            let replayed = jumped.replayHistory(prior[1].id)
+            check("queue history replay preserves upcoming playback order",
+                  replayed && jumped.index == 3 && jumped.entries.map(\.id) == [0, 2, 3, 1, 4, 5, 6, 7].map { prior[$0].id } &&
+                  !jumped.replayHistory(prior[7].id),
+                  "Replaying a history occurrence moves only that entry to the playhead")
+            let historyBackup = BitChordBackup.export(LibrarySnapshot(showQueueHistory: true))
+            check("queue history visibility uses the portable setting",
+                  historyBackup.settings["show_queue_history"]?.boolean == true &&
+                  historyBackup.restoring(into: LibrarySnapshot()).showQueueHistory == true,
+                  "The optional history view remains enabled after restoring a backup")
         } catch { check("unexpected error", false, error.localizedDescription) }
         for result in await SpotifyImportChecks.run(root: root) {
             check(result.step, result.passed, result.detail)

@@ -47,6 +47,7 @@ struct PlaybackQueue {
     private(set) var index = 0
     var repeatMode: RepeatMode = .off
     var current: Track? { entries.indices.contains(index) ? entries[index].track : nil }
+    var history: ArraySlice<QueueEntry> { entries.prefix(index) }
     var upcoming: [QueueEntry] { Array(entries.dropFirst(index + 1)) }
 
     mutating func start(_ tracks: [Track], at selected: Int = 0, tiers: [QueueTier]? = nil) {
@@ -83,8 +84,48 @@ struct PlaybackQueue {
         return false
     }
     mutating func previous() { index = max(0, index - 1) }
-    mutating func select(_ id: UUID) {
-        if let found = entries.firstIndex(where: { $0.id == id }) { index = found }
+    mutating func select(_ id: UUID) -> Bool {
+        guard let targetIndex = entries.firstIndex(where: { $0.id == id }) else { return false }
+        if targetIndex <= index {
+            index = targetIndex
+            return true
+        }
+
+        let beforeTarget = entries[(index + 1)..<targetIndex]
+        let afterTarget = entries.dropFirst(targetIndex + 1)
+        var target = entries[targetIndex]
+        switch target.tier {
+        case .context:
+            guard beforeTarget.contains(where: { $0.tier == .manual }) else {
+                index = targetIndex
+                return true
+            }
+            let skippedContext = beforeTarget.filter { $0.tier == .context }
+            let queued = beforeTarget.filter { $0.tier == .manual } + afterTarget.filter { $0.tier == .manual }
+            entries = Array(entries.prefix(index + 1)) + skippedContext + [target] + queued
+                + afterTarget.filter { $0.tier == .context } + afterTarget.filter { $0.tier == .recommendation }
+            index += skippedContext.count + 1
+        case .manual:
+            let remainingManual = afterTarget.filter { $0.tier == .manual }
+            let context = upcoming.filter { $0.tier == .context }
+            let recommendations = upcoming.filter { $0.tier == .recommendation }
+            entries = Array(entries.prefix(index + 1)) + [target] + remainingManual + context + recommendations
+            index += 1
+        case .recommendation:
+            target.tier = .context
+            let queued = upcoming.filter { $0.tier == .manual }
+            entries = Array(entries.prefix(index + 1)) + [target] + queued
+                + afterTarget.filter { $0.tier == .recommendation }
+            index += 1
+        }
+        return true
+    }
+    mutating func replayHistory(_ id: UUID) -> Bool {
+        guard let source = history.firstIndex(where: { $0.id == id }) else { return false }
+        let entry = entries.remove(at: source)
+        // Replay becomes current after the old current song, without rewinding the future.
+        entries.insert(entry, at: index)
+        return true
     }
     mutating func remove(_ id: UUID) {
         guard let found = entries.firstIndex(where: { $0.id == id }), found != index else { return }
@@ -137,6 +178,7 @@ struct LibrarySnapshot: Codable {
     var queueDuration: Double?
     var queueRepeat: RepeatMode?
     var queueShuffle: Bool?
+    var showQueueHistory: Bool?
     var downloads: [Track]?
     var playbackRate: Float?
     var autoplayEnabled: Bool?

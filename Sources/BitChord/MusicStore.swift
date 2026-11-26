@@ -70,6 +70,7 @@ final class MusicStore: ObservableObject {
     @Published var streamDescription = ""
     @Published var playbackRate: Float = 1 { didSet { cancelFade(); if isPlaying { player.rate = playbackRate }; updateNowPlaying(); persist() } }
     @Published var autoplayEnabled = true { didSet { persist() } }
+    @Published var showQueueHistory = false { didSet { persist() } }
     @Published var audioQuality = 320_000 { didSet { persist() } }
     @Published var crossfadeSeconds: Double = 0 { didSet { persist() } }
     @Published var equalizer = EqualizerSettings() { didSet { updateEqualizer(); persist() } }
@@ -181,6 +182,7 @@ final class MusicStore: ObservableObject {
         volume = min(1, max(0, snapshot.volume))
         playbackRate = snapshot.playbackRate ?? 1
         autoplayEnabled = snapshot.autoplayEnabled ?? true
+        showQueueHistory = snapshot.showQueueHistory ?? false
         appearance = snapshot.appearance ?? "System"
         audioQuality = snapshot.audioQuality ?? 320_000
         crossfadeSeconds = snapshot.crossfadeSeconds ?? 0
@@ -346,7 +348,14 @@ final class MusicStore: ObservableObject {
         if position > Self.previousRestartThreshold { seek(0) }
         else { queue.previous(); prepareCurrent(autoplay: true) }
     }
-    func selectQueue(_ entry: QueueEntry) { queue.select(entry.id); prepareCurrent(autoplay: true) }
+    func selectQueue(_ entry: QueueEntry) {
+        guard queue.select(entry.id) else { return }
+        prepareCurrent(autoplay: true)
+    }
+    func replayQueueHistory(_ entry: QueueEntry) {
+        guard queue.replayHistory(entry.id) else { return }
+        prepareCurrent(autoplay: true)
+    }
     func enqueue(_ track: Track, next: Bool = false) {
         queue.append(track, next: next)
         remember(track); persist()
@@ -786,6 +795,7 @@ final class MusicStore: ObservableObject {
         snapshot.loudness = loudness
         snapshot.playbackRate = playbackRate
         snapshot.autoplayEnabled = autoplayEnabled
+        snapshot.showQueueHistory = showQueueHistory
         snapshot.appearance = appearance
         snapshot.audioQuality = audioQuality
         snapshot.queueTracks = queue.entries.map(\.track)
@@ -819,6 +829,7 @@ final class MusicStore: ObservableObject {
         volume = replacement.volume
         playbackRate = replacement.playbackRate ?? 1
         autoplayEnabled = replacement.autoplayEnabled ?? true
+        showQueueHistory = replacement.showQueueHistory ?? false
         appearance = replacement.appearance ?? "System"
         audioQuality = replacement.audioQuality ?? 320_000
         crossfadeSeconds = replacement.crossfadeSeconds ?? 0

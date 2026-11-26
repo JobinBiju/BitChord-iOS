@@ -192,7 +192,7 @@ final class MusicStore: ObservableObject {
         onDeviceSpeaker = AVAudioSession.sharedInstance().currentRoute.outputs.contains { [.builtInSpeaker, .builtInReceiver].contains($0.portType) }
         #endif
         player.volume = PlaybackVolume.decks(volume: volume, systemControlled: self.usesSystemVolume, progress: 1).incoming
-        queue.start(snapshot.queueTracks ?? [], at: snapshot.queueIndex ?? 0)
+        queue.start(snapshot.queueTracks ?? [], at: snapshot.queueIndex ?? 0, tiers: snapshot.queueTiers)
         queue.repeatMode = snapshot.queueRepeat ?? .off
         shuffleEnabled = snapshot.queueShuffle ?? false
         position = snapshot.queuePosition ?? 0
@@ -690,8 +690,10 @@ final class MusicStore: ObservableObject {
                       current.videoID == id, queue.entries.indices.contains(queue.index), queue.entries[queue.index].id == entry else { return }
                 var seen = Set(queue.entries.map(\.track.id))
                 let additions = page.tracks.filter { seen.insert($0.id).inserted }
-                additions.forEach { queue.append($0); remember($0) }
-                persist()
+                if !additions.isEmpty {
+                    additions.forEach { remember($0) }
+                    queue.appendRecommendations(additions)
+                }
                 if autoplayAdvanceWhenReady { if !queue.upcoming.isEmpty { next() } else { pause() } }
             } catch is CancellationError { }
             catch {
@@ -787,6 +789,7 @@ final class MusicStore: ObservableObject {
         snapshot.appearance = appearance
         snapshot.audioQuality = audioQuality
         snapshot.queueTracks = queue.entries.map(\.track)
+        snapshot.queueTiers = queue.entries.map(\.tier)
         snapshot.queueIndex = queue.index
         snapshot.queuePosition = position
         snapshot.queueDuration = duration

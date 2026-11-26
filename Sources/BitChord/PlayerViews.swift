@@ -782,6 +782,7 @@ struct QueueContents: View {
     @EnvironmentObject private var store: MusicStore
     var showsCurrent = true
     var body: some View {
+        let upcoming = store.queue.upcoming
         VStack(alignment: .leading, spacing: 14) {
             if showsCurrent {
             Text("NOW PLAYING").font(.system(size: 10, weight: .bold)).tracking(1.5).foregroundStyle(Color.bitChord)
@@ -805,8 +806,14 @@ struct QueueContents: View {
                 queueOption("infinity", label: "Autoplay", selected: store.autoplayEnabled) { store.autoplayEnabled.toggle() }
                 Spacer()
             }
-            if store.queue.upcoming.isEmpty { Text("All caught up. Add songs with Play Next or Add to Queue.").font(.subheadline).foregroundStyle(Color.quiet).padding(.vertical, 15) }
-            ForEach(store.queue.upcoming) { entry in
+            if upcoming.isEmpty { Text("All caught up. Add songs with Play Next or Add to Queue.").font(.subheadline).foregroundStyle(Color.quiet).padding(.vertical, 15) }
+            ForEach(Array(upcoming.enumerated()), id: \.element.id) { index, entry in
+                let startsSection = index == 0 || upcoming[index - 1].tier != entry.tier
+                if startsSection {
+                    Text(heading(for: entry.tier)).font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.quiet)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 HStack(spacing: 9) {
                     Button { store.selectQueue(entry) } label: {
                         HStack(spacing: 11) {
@@ -815,17 +822,22 @@ struct QueueContents: View {
                             Spacer()
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain)
-                    SymbolButton(symbol: "arrow.up", label: "Move \(entry.track.title) earlier", size: 12, color: .quiet) { store.queue.moveUp(entry.id) }.disabled(store.queue.upcoming.first?.id == entry.id)
+                        .contextMenu {
+                            Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                                store.queue.moveToPlayNext(entry.id)
+                            }
+                        }
+                    SymbolButton(symbol: "arrow.up", label: "Move \(entry.track.title) earlier", size: 12, color: .quiet) {
+                        store.queue.moveUp(entry.id)
+                    }.disabled(startsSection)
                     SymbolButton(symbol: "minus.circle", label: "Remove \(entry.track.title) from queue", size: 16, color: .quiet) { store.queue.remove(entry.id) }
                 }.padding(.vertical, 3)
                     .draggable(entry.id.uuidString)
                     .dropDestination(for: String.self) { values, _ in
                         guard let value = values.first, let id = UUID(uuidString: value),
                               let from = store.queue.entries.firstIndex(where: { $0.id == id }),
-                              let to = store.queue.entries.firstIndex(where: { $0.id == entry.id }),
-                              from > store.queue.index, to > store.queue.index else { return false }
-                        store.queue.move(from: from, to: to)
-                        return true
+                              let to = store.queue.entries.firstIndex(where: { $0.id == entry.id }) else { return false }
+                        return store.queue.moveUpcoming(from: from, to: to)
                     }
             }
             savePlaylistButton.padding(.top, 10)
@@ -841,6 +853,13 @@ struct QueueContents: View {
                 Button("Save to YouTube Music") { store.saveYouTubePlaylist() }.disabled(store.playlistName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         } message: { Text("Keep these songs together in your library.") }
+    }
+    private func heading(for tier: QueueTier) -> String {
+        switch tier {
+        case .manual: "Next in Queue"
+        case .context: "From Your Selection"
+        case .recommendation: "Recommendations"
+        }
     }
     private func queueOption(_ symbol: String, label: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {

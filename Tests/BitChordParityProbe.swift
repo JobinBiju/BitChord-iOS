@@ -153,6 +153,36 @@ actor RequestRecorder {
             let occurrence = queue.entries[2].id
             queue.move(from:2,to:0)
             check("queue move identity",queue.current?.id == songs[0].id && queue.entries[queue.index].id == occurrence && queue.index == 0,"Moving a duplicate preserves the playing occurrence")
+            queue.start(Array(songs.prefix(4)))
+            queue.appendRecommendations([songs[4], songs[5]])
+            queue.append(songs[0])
+            queue.append(songs[6])
+            queue.append(songs[7], next: true)
+            let expected = [.manual, .manual, .manual, .context, .context, .context, .recommendation, .recommendation] as [QueueTier]
+            check("manual queue priority", queue.upcoming.map(\.tier) == expected &&
+                  queue.upcoming.prefix(3).map(\.track.id) == [songs[7].id, songs[0].id, songs[6].id],
+                  "Play Next goes first, and Add to Queue follows earlier manual entries before context and recommendations")
+            let fixed = queue.upcoming.filter { $0.tier != .context }
+            queue.shuffleUpcoming()
+            check("queue shuffle preserves manual and recommendation order",
+                  queue.upcoming.map(\.tier) == expected && queue.upcoming.filter { $0.tier != .context } == fixed,
+                  "Shuffle changes only entries from the active collection")
+            let groupedMove = queue.moveUpcoming(from: 3, to: 1)
+            let crossGroupMove = queue.moveUpcoming(from: 4, to: 1)
+            let promotion = queue.upcoming.last!
+            queue.moveToPlayNext(promotion.id)
+            check("queue edits preserve occurrence identity and section order",
+                  groupedMove && !crossGroupMove && queue.upcoming.first?.id == promotion.id && queue.upcoming.first?.tier == .manual,
+                  "A drag stays within its section, while Play Next promotes the existing occurrence")
+            let snapshot = LibrarySnapshot(queueTracks: queue.entries.map(\.track), queueTiers: queue.entries.map(\.tier), queueIndex: 1)
+            let restored = try JSONDecoder().decode(LibrarySnapshot.self, from: JSONEncoder().encode(snapshot))
+            var restoredQueue = PlaybackQueue()
+            restoredQueue.start(restored.queueTracks ?? [], at: restored.queueIndex ?? 0, tiers: restored.queueTiers)
+            let matches = restoredQueue.entries.map(\.tier) == queue.entries.map(\.tier) && restoredQueue.index == 1
+            restoredQueue.start(restored.queueTracks ?? [], tiers: nil)
+            check("queue sections survive relaunch and legacy queues still open",
+                  matches && restoredQueue.entries.allSatisfy { $0.tier == .context },
+                  "New snapshots preserve each occurrence's tier and old snapshots retain their playback order")
         } catch { check("unexpected error", false, error.localizedDescription) }
         for result in await SpotifyImportChecks.run(root: root) {
             check(result.step, result.passed, result.detail)

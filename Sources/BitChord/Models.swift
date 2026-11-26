@@ -32,9 +32,14 @@ enum RepeatMode: String, Codable, CaseIterable {
     var next: Self { Self.allCases[(Self.allCases.firstIndex(of: self)! + 1) % Self.allCases.count] }
 }
 
+enum QueueTier: String, Codable {
+    case manual, context, recommendation
+}
+
 struct QueueEntry: Identifiable, Equatable {
     let id = UUID()
     var track: Track
+    var tier: QueueTier = .context
 }
 
 struct PlaybackQueue {
@@ -44,14 +49,31 @@ struct PlaybackQueue {
     var current: Track? { entries.indices.contains(index) ? entries[index].track : nil }
     var upcoming: [QueueEntry] { Array(entries.dropFirst(index + 1)) }
 
-    mutating func start(_ tracks: [Track], at selected: Int = 0) {
-        entries = tracks.map { QueueEntry(track: $0) }
+    mutating func start(_ tracks: [Track], at selected: Int = 0, tiers: [QueueTier]? = nil) {
+        let restoredTiers = tiers?.count == tracks.count ? tiers : nil
+        entries = tracks.enumerated().map { index, track in
+            QueueEntry(track: track, tier: restoredTiers?[index] ?? .context)
+        }
         index = entries.isEmpty ? 0 : min(max(0, selected), entries.count - 1)
     }
     mutating func append(_ track: Track, next: Bool = false) {
-        let entry = QueueEntry(track: track)
-        if next && !entries.isEmpty { entries.insert(entry, at: index + 1) }
-        else { entries.append(entry) }
+        let entry = QueueEntry(track: track, tier: .manual)
+        guard !entries.isEmpty else { entries.append(entry); return }
+        entries.insert(entry, at: manualInsertionIndex(next: next))
+    }
+    private func manualInsertionIndex(next: Bool) -> Int {
+        let first = index + 1
+        if next { return first }
+        return entries.indices.dropFirst(first).first { entries[$0].tier != .manual } ?? entries.endIndex
+    }
+    mutating func moveToPlayNext(_ id: UUID) {
+        guard let source = entries.firstIndex(where: { $0.id == id }), source > index else { return }
+        var entry = entries.remove(at: source)
+        entry.tier = .manual
+        entries.insert(entry, at: manualInsertionIndex(next: true))
+    }
+    mutating func appendRecommendations(_ tracks: [Track]) {
+        entries += tracks.map { QueueEntry(track: $0, tier: .recommendation) }
     }
     mutating func advance(automatically: Bool = false) -> Bool {
         guard current != nil else { return false }
@@ -70,13 +92,21 @@ struct PlaybackQueue {
         if found < index { index -= 1 }
     }
     mutating func moveUp(_ id: UUID) {
-        guard let found = entries.firstIndex(where: { $0.id == id }), found > index + 1 else { return }
-        entries.swapAt(found, found - 1)
+        guard let found = entries.firstIndex(where: { $0.id == id }) else { return }
+        _ = moveUpcoming(from: found, to: found - 1)
+    }
+    mutating func moveUpcoming(from source: Int, to destination: Int) -> Bool {
+        guard entries.indices.contains(source), entries.indices.contains(destination),
+              source > index, destination > index, source != destination else { return false }
+        let interval = min(source, destination)...max(source, destination)
+        guard entries[interval].allSatisfy({ $0.tier == entries[source].tier }) else { return false }
+        move(from: source, to: destination)
+        return true
     }
     mutating func shuffleUpcoming() {
-        guard index + 1 < entries.count else { return }
-        let remaining = entries[(index + 1)...].shuffled()
-        entries.replaceSubrange((index + 1)..., with: remaining)
+        let positions = entries.indices.dropFirst(index + 1).filter { entries[$0].tier == .context }
+        let shuffled = positions.map { entries[$0] }.shuffled()
+        for (position, entry) in zip(positions, shuffled) { entries[position] = entry }
     }
     mutating func clearUpcoming() { entries = Array(entries.prefix(index + 1)) }
     mutating func move(from source: Int, to destination: Int) {
@@ -101,6 +131,7 @@ struct LibrarySnapshot: Codable {
     var volume: Double = 0.7
     var savedTracks: [Track]?
     var queueTracks: [Track]?
+    var queueTiers: [QueueTier]?
     var queueIndex: Int?
     var queuePosition: Double?
     var queueDuration: Double?

@@ -258,6 +258,36 @@ import XCTest
         capture("33-iphone-lyrics-controls-restored")
     }
 
+    func testSystemVolumeKeepsLyricsImmersiveUntilInteraction() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        // Exercise MPVolumeView's teardown, which the muted fixture slider does
+        // not use. Do not change the device's system volume during this test.
+        app.launchArguments = ["--ui-screenshots", "--ui-system-volume"]
+        app.launchEnvironment["BITCHORD_UI_TEST_SESSION"] = UUID().uuidString
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["Open now playing"].waitForExistence(timeout: 15))
+        app.buttons["Open now playing"].tap()
+        let player = app.otherElements["now-playing"]
+        player.buttons["Play"].tap()
+        XCTAssertTrue(player.buttons["Pause"].waitForExistence(timeout: 10))
+        player.buttons["Lyrics"].tap()
+        XCTAssertTrue(player.buttons["lyric-line-0"].waitForExistence(timeout: 10))
+        let position = player.sliders["Playback position"]
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !position.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 12), .completed)
+        let unexpectedlyVisible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in position.exists }, object: nil)
+        unexpectedlyVisible.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [unexpectedlyVisible], timeout: 13), .completed,
+            "Controls must stay hidden across multiple idle intervals")
+        capture("46-lyrics-stable-immersive")
+        player.buttons["Show playback controls"].tap()
+        XCTAssertTrue(position.waitForExistence(timeout: 3))
+        player.buttons["Pause"].tap()
+    }
+
     func testFullScreenPlayerMinimizesWithoutInterruptingPlayback() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

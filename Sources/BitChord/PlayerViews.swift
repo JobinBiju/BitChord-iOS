@@ -272,11 +272,14 @@ private struct SystemPlayerVolume: UIViewRepresentable {
         }.resizableImage(withCapInsets: UIEdgeInsets(top: 0, left: 3, bottom: 0, right: 3))
     }
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
-        coordinator.onEditingChanged(false)
+        // Removing the controls for immersive lyrics is not a user gesture.
+        // Reporting an adjustment here would immediately reveal them again.
+        coordinator.slider?.removeTarget(coordinator, action: nil, for: .allEvents)
     }
     final class Coordinator: NSObject {
         weak var volume: MPVolumeView?
         weak var slider: UISlider?
+        private var tracking = false
         var onEditingChanged: (Bool) -> Void
         init(_ onEditingChanged: @escaping (Bool) -> Void) { self.onEditingChanged = onEditingChanged }
         func connectTracking() {
@@ -286,8 +289,11 @@ private struct SystemPlayerVolume: UIViewRepresentable {
             control.addTarget(self, action: #selector(began), for: .touchDown)
             control.addTarget(self, action: #selector(ended), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         }
-        @objc func began() { onEditingChanged(true) }
-        @objc func ended() { onEditingChanged(false) }
+        @objc func began() { tracking = true; onEditingChanged(true) }
+        @objc func ended() {
+            guard tracking else { return }
+            tracking = false; onEditingChanged(false)
+        }
     }
 }
 #endif
@@ -738,6 +744,7 @@ struct PlayerPage: View {
     }
 
     private func adjustmentChanged(_ value: Bool) {
+        guard adjusting != value else { return }
         adjusting = value
         revealControls()
     }

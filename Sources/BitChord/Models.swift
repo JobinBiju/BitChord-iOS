@@ -40,6 +40,7 @@ struct QueueEntry: Identifiable, Equatable {
     let id = UUID()
     var track: Track
     var tier: QueueTier = .context
+    var contextOrder: Int?
 }
 
 struct PlaybackQueue {
@@ -50,12 +51,22 @@ struct PlaybackQueue {
     var history: ArraySlice<QueueEntry> { entries.prefix(index) }
     var upcoming: [QueueEntry] { Array(entries.dropFirst(index + 1)) }
 
-    mutating func start(_ tracks: [Track], at selected: Int = 0, tiers: [QueueTier]? = nil) {
+    mutating func start(_ tracks: [Track], at selected: Int = 0, tiers: [QueueTier]? = nil,
+                        contextOrder: [Int?]? = nil, shuffled: Bool = false) {
         let restoredTiers = tiers?.count == tracks.count ? tiers : nil
+        let restoredOrder = contextOrder?.count == tracks.count ? contextOrder : nil
         entries = tracks.enumerated().map { index, track in
-            QueueEntry(track: track, tier: restoredTiers?[index] ?? .context)
+            let tier = restoredTiers?[index] ?? .context
+            let order = restoredOrder == nil ? index : restoredOrder?[index]
+            return QueueEntry(track: track, tier: tier, contextOrder: tier == .context ? order.flatMap { $0 >= 0 ? $0 : nil } : nil)
         }
         index = entries.isEmpty ? 0 : min(max(0, selected), entries.count - 1)
+        if shuffled && !entries.isEmpty {
+            let first = entries.remove(at: index)
+            entries.insert(first, at: 0)
+            index = 0
+            shuffleUpcoming()
+        }
     }
     mutating func append(_ track: Track, next: Bool = false) {
         let entry = QueueEntry(track: track, tier: .manual)
@@ -71,6 +82,7 @@ struct PlaybackQueue {
         guard let source = entries.firstIndex(where: { $0.id == id }), source > index else { return }
         var entry = entries.remove(at: source)
         entry.tier = .manual
+        entry.contextOrder = nil
         entries.insert(entry, at: manualInsertionIndex(next: true))
     }
     mutating func appendRecommendations(_ tracks: [Track]) {
@@ -113,8 +125,14 @@ struct PlaybackQueue {
             index += 1
         case .recommendation:
             target.tier = .context
+            target.contextOrder = 0
             let queued = upcoming.filter { $0.tier == .manual }
-            entries = Array(entries.prefix(index + 1)) + [target] + queued
+            let oldContext = entries.prefix(index + 1).map { entry in
+                var entry = entry
+                entry.contextOrder = nil
+                return entry
+            }
+            entries = oldContext + [target] + queued
                 + afterTarget.filter { $0.tier == .recommendation }
             index += 1
         }
@@ -144,10 +162,37 @@ struct PlaybackQueue {
         move(from: source, to: destination)
         return true
     }
-    mutating func shuffleUpcoming() {
-        let positions = entries.indices.dropFirst(index + 1).filter { entries[$0].tier == .context }
-        let shuffled = positions.map { entries[$0] }.shuffled()
-        for (position, entry) in zip(positions, shuffled) { entries[position] = entry }
+    mutating func shuffleUpcoming(keepingNext: Bool = false) {
+        let first = index + (keepingNext ? 2 : 1)
+        guard first < entries.count else { return }
+        let tail = entries[first...]
+        let context = tail.filter { $0.tier == .context }
+        var shuffled = context.shuffled()
+        if shuffled.count > 1 && shuffled == context {
+            let first = shuffled.removeFirst()
+            shuffled.append(first)
+        }
+        entries.replaceSubrange(first..., with: tail.filter { $0.tier == .manual } + shuffled
+            + tail.filter { $0.tier == .recommendation })
+    }
+    mutating func restoreContextOrder(keepingNext: Bool = false) {
+        guard entries.indices.contains(index), !upcoming.isEmpty else { return }
+        let playing = entries[index]
+        let anchor = playing.contextOrder ?? history.reversed().compactMap(\.contextOrder).first
+            ?? upcoming.compactMap(\.contextOrder).first.map { $0 - 1 }
+        guard let anchor else { return }
+
+        let pinned = keepingNext ? upcoming.first : nil
+        let remaining = entries.filter { $0.id != playing.id && $0.id != pinned?.id }
+        let ordered = remaining.compactMap { entry in entry.contextOrder.map { (order: $0, entry: entry) } }
+            .sorted { $0.order < $1.order }
+        let before = history.filter { $0.tier == .manual || ($0.tier == .context && $0.contextOrder == nil) }
+            + ordered.filter { $0.order <= anchor }.map(\.entry)
+        let after = upcoming.filter { $0.tier == .manual && $0.id != pinned?.id }
+            + ordered.filter { $0.order > anchor }.map(\.entry)
+            + upcoming.filter { $0.id != pinned?.id && ($0.tier == .recommendation || ($0.tier == .context && $0.contextOrder == nil)) }
+        entries = before + [playing] + (pinned.map { [$0] } ?? []) + after
+        index = before.count
     }
     mutating func clearUpcoming() { entries = Array(entries.prefix(index + 1)) }
     mutating func move(from source: Int, to destination: Int) {
@@ -173,6 +218,7 @@ struct LibrarySnapshot: Codable {
     var savedTracks: [Track]?
     var queueTracks: [Track]?
     var queueTiers: [QueueTier]?
+    var queueContextOrder: [Int?]?
     var queueIndex: Int?
     var queuePosition: Double?
     var queueDuration: Double?

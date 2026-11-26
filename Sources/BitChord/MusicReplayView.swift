@@ -209,7 +209,7 @@ private struct ReplayBrowsePage: View {
             description: page?.description ?? "", showsNavigation: false,
             showsHeader: item.browseID != nil && page != nil, canPlay: !(page?.tracks.isEmpty ?? true), preparing: preparing,
             back: { dismiss() }, play: { shuffle in
-                withTracks { tracks in store.play(shuffle ? tracks.shuffled() : tracks, at: 0) }
+                withTracks { tracks in store.playCollection(tracks, shuffle: shuffle) }
             }, download: { withTracks { store.download($0) } }) {
                 if FixtureCatalog.enabled { Artwork(index: 1) }
                 else { MusicArtwork(url: page?.artworkURL ?? item.artworkURL, symbol: item.kind == "Artist" ? "person.fill" : "music.note.list") }

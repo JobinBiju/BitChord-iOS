@@ -332,7 +332,7 @@ struct MusicDetailPage: View {
     var body: some View {
         MusicCatalogDetail(music: music, preparing: preparing, mutating: mutating,
             play: { page, shuffle in play(page, shuffle: shuffle) },
-            playTrack: { page, index in play(page, shuffle: false, selected: index) },
+            playTrack: { page, index in play(page, shuffle: nil, selected: index) },
             download: download, subscribe: subscribe) {
                 if let page = music.detail { playlistActions(page) }
             }
@@ -360,7 +360,7 @@ struct MusicDetailPage: View {
             Button("Delete Playlist", systemImage: "trash", role: .destructive) { deleting = true }
         }
     }
-    private func play(_ page: MusicPage, shuffle: Bool, selected: Int = 0) {
+    private func play(_ page: MusicPage, shuffle: Bool?, selected: Int = 0) {
         guard let item = music.detailItem, !preparing else { return }
         preparing = true
         Task {
@@ -370,7 +370,8 @@ struct MusicDetailPage: View {
                 if page.continuation != nil { tracks = try await music.allDetailTracks(for: item) }
                 else { tracks = page.tracks }
                 guard music.detailItem?.id == item.id else { return }
-                store.play(shuffle ? tracks.shuffled() : tracks, at: shuffle ? 0 : selected)
+                if let shuffle { store.playCollection(tracks, shuffle: shuffle) }
+                else { store.play(tracks, at: selected) }
             } catch { store.message = error.localizedDescription }
         }
     }

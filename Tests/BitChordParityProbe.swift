@@ -219,6 +219,44 @@ actor RequestRecorder {
                   historyBackup.settings["show_queue_history"]?.boolean == true &&
                   historyBackup.restoring(into: LibrarySnapshot()).showQueueHistory == true,
                   "The optional history view remains enabled after restoring a backup")
+            var shuffled = PlaybackQueue()
+            shuffled.start([songs[0], songs[1], songs[2], songs[1], songs[4], songs[5]],
+                           at: 3, shuffled: true)
+            let playing = shuffled.entries[0]
+            check("starting shuffled keeps the entire collection",
+                  playing.contextOrder == 3 && shuffled.index == 0 &&
+                  Set(shuffled.upcoming.compactMap(\.contextOrder)) == [0, 1, 2, 4, 5],
+                  "The chosen duplicate leads and songs on both sides remain eligible")
+            let removed = shuffled.upcoming.first { $0.contextOrder == 2 }!
+            shuffled.remove(removed.id)
+            shuffled.append(songs[6], next: true)
+            shuffled.appendRecommendations([songs[7]])
+            let manual = shuffled.upcoming.first!
+            let recommendation = shuffled.upcoming.last!
+            shuffled.restoreContextOrder()
+            check("shuffle off restores collection distance around the same occurrence",
+                  shuffled.entries[shuffled.index].id == playing.id &&
+                  shuffled.history.compactMap(\.contextOrder) == [0, 1] &&
+                  shuffled.upcoming.compactMap(\.contextOrder) == [4, 5] &&
+                  shuffled.upcoming.first?.id == manual.id && shuffled.upcoming.last?.id == recommendation.id &&
+                  !shuffled.entries.contains { $0.id == removed.id },
+                  "Restoring preserves manual edits and follows the original source order without adding removed rows")
+            shuffled.shuffleUpcoming(keepingNext: true)
+            shuffled.restoreContextOrder(keepingNext: true)
+            check("shuffle toggle preserves an imminent next song",
+                  shuffled.upcoming.first?.id == manual.id && shuffled.entries[shuffled.index].id == playing.id,
+                  "The current occurrence and its armed successor remain in place")
+            shuffled.start(Array(songs.prefix(6)), at: 3, shuffled: true)
+            let persisted = LibrarySnapshot(queueTracks: shuffled.entries.map(\.track),
+                                            queueTiers: shuffled.entries.map(\.tier),
+                                            queueContextOrder: shuffled.entries.map(\.contextOrder), queueIndex: shuffled.index)
+            let reopened = try JSONDecoder().decode(LibrarySnapshot.self, from: JSONEncoder().encode(persisted))
+            shuffled.start(reopened.queueTracks ?? [], at: reopened.queueIndex ?? 0, tiers: reopened.queueTiers,
+                           contextOrder: reopened.queueContextOrder)
+            shuffled.restoreContextOrder()
+            check("shuffle order survives a relaunch",
+                  shuffled.index == 3 && shuffled.entries.map(\.contextOrder) == (0...5).map(Optional.some),
+                  "Persisted occurrence positions reconstruct the collection even after a shuffled start")
         } catch { check("unexpected error", false, error.localizedDescription) }
         for result in await SpotifyImportChecks.run(root: root) {
             check(result.step, result.passed, result.detail)

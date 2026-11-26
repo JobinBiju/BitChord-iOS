@@ -194,7 +194,8 @@ final class MusicStore: ObservableObject {
         onDeviceSpeaker = AVAudioSession.sharedInstance().currentRoute.outputs.contains { [.builtInSpeaker, .builtInReceiver].contains($0.portType) }
         #endif
         player.volume = PlaybackVolume.decks(volume: volume, systemControlled: self.usesSystemVolume, progress: 1).incoming
-        queue.start(snapshot.queueTracks ?? [], at: snapshot.queueIndex ?? 0, tiers: snapshot.queueTiers)
+        queue.start(snapshot.queueTracks ?? [], at: snapshot.queueIndex ?? 0, tiers: snapshot.queueTiers,
+                    contextOrder: snapshot.queueContextOrder)
         queue.repeatMode = snapshot.queueRepeat ?? .off
         shuffleEnabled = snapshot.queueShuffle ?? false
         position = snapshot.queuePosition ?? 0
@@ -299,18 +300,18 @@ final class MusicStore: ObservableObject {
         play(selection == nil ? [track] : list, at: selection ?? 0)
     }
     // Select an occurrence, not just a song ID: playlists may contain duplicates.
-    func play(_ songs: [Track], at index: Int) {
+    func play(_ songs: [Track], at index: Int, shuffle: Bool? = nil) {
         guard songs.indices.contains(index) else { return }
-        queue.start(songs, at: index)
-        if shuffleEnabled { queue.shuffleUpcoming() }
+        if let shuffle { shuffleEnabled = shuffle }
+        queue.start(songs, at: index, shuffled: shuffleEnabled)
         prepareCurrent(autoplay: true)
     }
+    func playCollection(_ songs: [Track], shuffle: Bool) {
+        guard let first = shuffle ? songs.indices.randomElement() : songs.indices.first else { return }
+        play(songs, at: first, shuffle: shuffle)
+    }
     func playCollection(_ collection: MusicCollection, shuffle: Bool = false) {
-        let songs = tracks(in: collection)
-        guard !songs.isEmpty else { return }
-        shuffleEnabled = shuffle
-        queue.start(shuffle ? songs.shuffled() : songs)
-        prepareCurrent(autoplay: true)
+        playCollection(tracks(in: collection), shuffle: shuffle)
     }
     func togglePlayback() {
         if isPlaying || isBuffering { pause() }
@@ -364,12 +365,14 @@ final class MusicStore: ObservableObject {
     func toggleShuffle() {
         setShuffle(!shuffleEnabled)
         if shuffleEnabled { toast("Upcoming songs shuffled") }
-        else { toast("Shuffle off for your next selection") }
+        else { toast("Shuffle off") }
     }
     func setShuffle(_ enabled: Bool) {
         guard shuffleEnabled != enabled else { return }
+        let keepingNext = outgoingPlayer != nil || (loadedID == current.id && duration > 1 && duration - position <= 5)
+        if enabled { queue.shuffleUpcoming(keepingNext: keepingNext) }
+        else { queue.restoreContextOrder(keepingNext: keepingNext) }
         shuffleEnabled = enabled
-        if enabled { queue.shuffleUpcoming() }
     }
     func seek(_ seconds: Double) {
         cancelFade()
@@ -800,6 +803,7 @@ final class MusicStore: ObservableObject {
         snapshot.audioQuality = audioQuality
         snapshot.queueTracks = queue.entries.map(\.track)
         snapshot.queueTiers = queue.entries.map(\.tier)
+        snapshot.queueContextOrder = queue.entries.map(\.contextOrder)
         snapshot.queueIndex = queue.index
         snapshot.queuePosition = position
         snapshot.queueDuration = duration

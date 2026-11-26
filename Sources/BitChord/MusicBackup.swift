@@ -223,6 +223,7 @@ struct BitChordBackup: Codable, Sendable {
         }
         result.settings["autoplay"] = .bool(snapshot.autoplayEnabled ?? true)
         result.settings["sleep_timer_fade_out"] = .bool(snapshot.sleepTimerFadeOut ?? true)
+        result.settings["lyrics_offset_ms"] = .int(LyricsOffset.clamped(snapshot.lyricsOffsetMs ?? 0))
         result.settings["playback_speed"] = .float(Double(snapshot.playbackRate ?? 1))
         let crossfade = snapshot.crossfadeSeconds ?? 0
         result.settings["crossfade_seconds"] = .int(crossfade.isFinite ? Int(min(12, max(0, crossfade))) : 0)
@@ -252,6 +253,7 @@ struct BitChordBackup: Codable, Sendable {
         result.crossfadeSeconds = Double(min(12, max(0, settings["crossfade_seconds"]?.integer ?? 0)))
         result.autoplayEnabled = settings["autoplay"]?.boolean ?? true
         result.sleepTimerFadeOut = settings["sleep_timer_fade_out"]?.boolean ?? true
+        result.lyricsOffsetMs = LyricsOffset.clamped(settings["lyrics_offset_ms"]?.integer ?? 0)
         result.appearance = ["SYSTEM": "System", "LIGHT": "Light", "DARK": "Dark"][settings["theme_mode"]?.text ?? ""] ?? "Dark"
         let quality = settings["audio_quality_wifi"]?.text ?? settings["audio_quality"]?.text ?? "HIGH"
         result.audioQuality = quality == "LOW" ? 64_000 : quality == "MEDIUM" ? 128_000 : 320_000

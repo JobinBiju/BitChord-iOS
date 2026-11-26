@@ -17,6 +17,23 @@ struct MusicLyrics: Codable, Sendable {
     var synchronized = true
     var wordSynchronized: Bool { lines.contains { $0.words.contains { ($0.end ?? $0.start) > $0.start } } }
 }
+
+enum LyricsOffset {
+    static let range = -5_000...5_000
+    static let step = 100
+
+    static func clamped(_ milliseconds: Int) -> Int {
+        min(range.upperBound, max(range.lowerBound, milliseconds))
+    }
+
+    static func lyricTime(at position: Double, offsetMs: Int) -> Double {
+        max(0, position - Double(offsetMs) / 1_000)
+    }
+
+    static func seekTime(for lineTime: Double, offsetMs: Int) -> Double {
+        max(0, lineTime + Double(offsetMs) / 1_000)
+    }
+}
 enum LyricsParser {
     static func time(_ value: String) -> Double? {
         if value.hasSuffix("ms") { return Double(value.dropLast(2)).map { $0 / 1000 } }
@@ -363,14 +380,17 @@ private struct SungLyricText: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let line: MusicLyricLine
     let active: Bool
-    let offset: Double
+    let offsetMs: Int
     @ViewBuilder var body: some View {
         if #available(iOS 18.0, macOS 15.0, *), active, !line.words.isEmpty {
             TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 / 15 : 1.0 / 60, paused: !store.isPlaying)) { _ in
                 let segments = LyricSweep.segments(line)
                 segments.reduce(Text("")) { text, segment in
                     text + Text(verbatim: segment.text).customAttribute(LyricTiming(segment: segment))
-                }.textRenderer(LyricSweepRenderer(time: store.lyricPlaybackTime + offset, reduceMotion: reduceMotion))
+                }.textRenderer(LyricSweepRenderer(
+                    time: LyricsOffset.lyricTime(at: store.lyricPlaybackTime, offsetMs: offsetMs),
+                    reduceMotion: reduceMotion
+                ))
             }
         } else {
             Text(verbatim: line.text.isEmpty ? "♪" : line.text).opacity(active ? 1 : 0.35)
@@ -383,16 +403,19 @@ struct MusicLyricsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var largeType = false
     var compactOptions = false
+    var onTiming: () -> Void
     var onInteraction: () -> Void = {}
     var onAvailabilityChange: (Bool) -> Void = { _ in }
     @ViewState private var lyrics: MusicLyrics?
     @ViewState private var loading = false
     @ViewState private var error: String?
     @ViewState private var provider = "Automatic"
-    @ViewState private var offset = 0.0
     @ViewState private var following = true
     @ViewState private var resumeTask: Task<Void, Never>?
-    private var active: Int? { lyrics?.lines.last(where: { $0.start <= store.position + offset })?.id }
+    private var active: Int? {
+        let time = LyricsOffset.lyricTime(at: store.position, offsetMs: store.lyricsOffsetMs)
+        return lyrics?.lines.last(where: { $0.start <= time })?.id
+    }
     var body: some View {
         VStack(spacing: 6) {
             GeometryReader { geometry in
@@ -408,8 +431,12 @@ struct MusicLyricsView: View {
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: 22) {
                                 ForEach(lyrics.lines) { line in
-                                    Button { onInteraction(); following = true; store.seek(max(0, line.start - offset)) } label: {
-                                        SungLyricText(line: line, active: active == line.id, offset: offset)
+                                    Button {
+                                        onInteraction()
+                                        following = true
+                                        store.seek(LyricsOffset.seekTime(for: line.start, offsetMs: store.lyricsOffsetMs))
+                                    } label: {
+                                        SungLyricText(line: line, active: active == line.id, offsetMs: store.lyricsOffsetMs)
                                             .font(.system(size: largeType ? (geometry.size.width < 400 ? 32 : 42) : (geometry.size.width < 320 ? 28 : 32), weight: .bold))
                                             .multilineTextAlignment(.leading)
                                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -463,7 +490,7 @@ struct MusicLyricsView: View {
                             ForEach(LyricsClient.providers, id: \.self) { Text($0) }
                         }
                         Divider()
-                        timingOptions
+                        Button("Lyrics timing", action: onTiming)
                     } label: {
                         Image(systemName: "slider.horizontal.3").font(.system(size: 18)).frame(width: 40, height: 40)
                             .background(.regularMaterial, in: Circle())
@@ -482,14 +509,14 @@ struct MusicLyricsView: View {
                 }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Lyrics provider")
                 if let lyrics, !lyrics.wordSynchronized { Text("Line timing").foregroundStyle(.tertiary) }
                 Spacer(minLength: 0)
-                Menu { timingOptions } label: { Image(systemName: "slider.horizontal.3") }
-                    .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Lyrics timing")
+                Button(action: onTiming) { Image(systemName: "slider.horizontal.3") }
+                    .buttonStyle(.plain).accessibilityLabel("Lyrics timing")
             }.font(.system(size: 10)).foregroundStyle(.secondary).frame(height: 26)
             }
         }.task(id: "\(store.current.id):\(provider)") {
             var track = store.current
             track.duration = store.duration > 1 ? store.duration : track.duration
-            lyrics = nil; loading = true; error = nil; offset = 0; following = true
+            lyrics = nil; loading = true; error = nil; following = true
             onAvailabilityChange(false)
             do {
                 let result = try await store.lyricsClient.lyrics(for: track, provider: provider)
@@ -501,9 +528,60 @@ struct MusicLyricsView: View {
         }.onDisappear { resumeTask?.cancel(); onAvailabilityChange(false) }
             .onChange(of: provider) { _, _ in onInteraction() }
     }
-    @ViewBuilder private var timingOptions: some View {
-        Button("Lyrics earlier (−0.5s)") { onInteraction(); offset += 0.5 }
-        Button("Lyrics later (+0.5s)") { onInteraction(); offset -= 0.5 }
-        Button("Reset timing") { onInteraction(); offset = 0 }
+}
+
+struct LyricsTimingSheet: View {
+    @EnvironmentObject private var store: MusicStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("Offset", value: offsetLabel)
+                    HStack {
+                        Button("Earlier", systemImage: "minus.circle") {
+                            store.setLyricsOffset(store.lyricsOffsetMs - LyricsOffset.step)
+                        }
+                        .disabled(store.lyricsOffsetMs == LyricsOffset.range.lowerBound)
+                        Slider(value: Binding(
+                            get: { Double(store.lyricsOffsetMs) },
+                            set: { store.setLyricsOffset(Int($0)) }
+                        ), in: Double(LyricsOffset.range.lowerBound)...Double(LyricsOffset.range.upperBound),
+                           step: Double(LyricsOffset.step))
+                        .accessibilityLabel("Lyrics offset")
+                        .accessibilityValue(offsetLabel)
+                        Button("Later", systemImage: "plus.circle") {
+                            store.setLyricsOffset(store.lyricsOffsetMs + LyricsOffset.step)
+                        }
+                        .disabled(store.lyricsOffsetMs == LyricsOffset.range.upperBound)
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    Button("Reset timing") { store.setLyricsOffset(0) }
+                        .disabled(store.lyricsOffsetMs == 0)
+                } footer: {
+                    Text("Adjusts synchronized lyrics for all songs.")
+                }
+            }
+            .navigationTitle("Lyrics timing")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #else
+        .frame(width: 440, height: 280)
+        #endif
+    }
+
+    private var offsetLabel: String {
+        let seconds = Double(store.lyricsOffsetMs) / 1_000
+        if seconds == 0 { return "0.0 s" }
+        let magnitude = abs(seconds).formatted(.number.precision(.fractionLength(1)))
+        return "\(magnitude) s \(seconds < 0 ? "earlier" : "later")"
     }
 }

@@ -68,6 +68,26 @@ import MediaPlayer
                   timerSnapshot.sleepTimerFadeOut == false && timerBackup.restoring(into: LibrarySnapshot()).sleepTimerFadeOut == false,
                   "The fade preference survives native storage and the Kotlin backup key")
 
+            check("lyric offset moves the clock and seek in opposite directions",
+                  LyricsOffset.lyricTime(at: 10, offsetMs: 1_500) == 8.5 &&
+                  LyricsOffset.lyricTime(at: 10, offsetMs: -1_500) == 11.5 &&
+                  LyricsOffset.seekTime(for: 10, offsetMs: 1_500) == 11.5 &&
+                  LyricsOffset.seekTime(for: 10, offsetMs: -1_500) == 8.5 &&
+                  LyricsOffset.lyricTime(at: 0.5, offsetMs: 1_500) == 0 &&
+                  LyricsOffset.seekTime(for: 0.5, offsetMs: -1_500) == 0,
+                  "A positive offset delays lyrics and moves the playback target later")
+            let lyricsStorage = LibraryStorage(directory: support.appendingPathComponent("Lyrics"))
+            let lyricsStore = MusicStore(storage: lyricsStorage, resources: support, systemIntegration: false)
+            lyricsStore.setLyricsOffset(-1_700)
+            let reloadedLyrics = MusicStore(storage: lyricsStorage, resources: support, systemIntegration: false)
+            let lyricsBackup = reloadedLyrics.makeBackup()
+            lyricsStore.setLyricsOffset(9_000)
+            check("lyrics timing persists and uses the Kotlin settings key",
+                  reloadedLyrics.lyricsOffsetMs == -1_700 && lyricsStore.lyricsOffsetMs == 5_000 &&
+                  lyricsBackup.settings["lyrics_offset_ms"]?.integer == -1_700 &&
+                  lyricsBackup.restoring(into: LibrarySnapshot()).lyricsOffsetMs == -1_700,
+                  "The offset is clamped during adjustment and retained across relaunch and backup restore")
+
             let renamed = support.appendingPathComponent("BitChord", isDirectory: true)
             let legacy = support.appendingPathComponent("Cadence", isDirectory: true)
             check("new installation uses BitChord storage", LibraryStorage.defaultDirectory(in: support) == renamed,

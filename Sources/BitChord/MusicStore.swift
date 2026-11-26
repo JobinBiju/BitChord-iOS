@@ -95,6 +95,7 @@ final class MusicStore: ObservableObject {
     @Published private(set) var sleepDeadline: ContinuousClock.Instant?
     @Published private(set) var sleepAfterTrack = false
     @Published var sleepTimerFadeOut = true { didSet { persist() } }
+    @Published private(set) var lyricsOffsetMs = 0
     private var sleepTask: Task<Void, Never>?
     private var sleepGain: Float = 1
     lazy var youtubeAccount = YouTubeAccount(directory: storage.directory)
@@ -184,6 +185,7 @@ final class MusicStore: ObservableObject {
         audioQuality = snapshot.audioQuality ?? 320_000
         crossfadeSeconds = snapshot.crossfadeSeconds ?? 0
         sleepTimerFadeOut = snapshot.sleepTimerFadeOut ?? true
+        lyricsOffsetMs = LyricsOffset.clamped(snapshot.lyricsOffsetMs ?? 0)
         equalizer = snapshot.equalizer?.normalized ?? EqualizerSettings()
         loudness = snapshot.loudness ?? LoudnessSettings()
         #if os(iOS)
@@ -208,6 +210,13 @@ final class MusicStore: ObservableObject {
         guard isPlaying, loadedID == current.id else { return position }
         let seconds = player.currentTime().seconds
         return seconds.isFinite ? max(0, seconds) : position
+    }
+
+    func setLyricsOffset(_ milliseconds: Int) {
+        let offset = LyricsOffset.clamped(milliseconds)
+        guard lyricsOffsetMs != offset else { return }
+        lyricsOffsetMs = offset
+        persist()
     }
 
     private func observePlayer() {
@@ -770,6 +779,7 @@ final class MusicStore: ObservableObject {
         snapshot.volume = volume
         snapshot.crossfadeSeconds = crossfadeSeconds
         snapshot.sleepTimerFadeOut = sleepTimerFadeOut
+        snapshot.lyricsOffsetMs = lyricsOffsetMs
         snapshot.equalizer = equalizer.normalized
         snapshot.loudness = loudness
         snapshot.playbackRate = playbackRate
@@ -810,6 +820,7 @@ final class MusicStore: ObservableObject {
         audioQuality = replacement.audioQuality ?? 320_000
         crossfadeSeconds = replacement.crossfadeSeconds ?? 0
         sleepTimerFadeOut = replacement.sleepTimerFadeOut ?? true
+        lyricsOffsetMs = LyricsOffset.clamped(replacement.lyricsOffsetMs ?? 0)
         equalizer = replacement.equalizer ?? EqualizerSettings()
         loudness = replacement.loudness ?? LoudnessSettings()
         queue.repeatMode = replacement.queueRepeat ?? .off

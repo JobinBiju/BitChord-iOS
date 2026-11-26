@@ -371,6 +371,7 @@ private struct DesktopNowPlaying: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var showsSleepTimer = false
+    @ViewState private var showsLyricsTiming = false
     let close: () -> Void
 
     var body: some View {
@@ -413,6 +414,7 @@ private struct DesktopNowPlaying: View {
         .foregroundStyle(.primary)
         .accessibilityElement(children: .contain).accessibilityIdentifier("now-playing")
         .sheet(isPresented: $showsSleepTimer) { PlayerSleepTimerSheet() }
+        .sheet(isPresented: $showsLyricsTiming) { LyricsTimingSheet() }
     }
 
     private func musicColumn(compact: Bool) -> some View {
@@ -458,7 +460,9 @@ private struct DesktopNowPlaying: View {
     }
 
     @ViewBuilder private var secondaryPanel: some View {
-        if store.playerMode == .lyrics { MusicLyricsView(largeType: true) }
+        if store.playerMode == .lyrics {
+            MusicLyricsView(largeType: true, onTiming: { showsLyricsTiming = true })
+        }
         else { ScrollView { QueueContents().padding(.vertical, 12) }.scrollBounceBehavior(.basedOnSize) }
     }
 
@@ -473,6 +477,9 @@ private struct DesktopNowPlaying: View {
         Menu {
             MusicTrackActions(track: store.current)
             Button { showsSleepTimer = true } label: { Label("Sleep timer", systemImage: "moon") }
+            if store.playerMode != .queue {
+                Button { showsLyricsTiming = true } label: { Label("Lyrics timing", systemImage: "slider.horizontal.3") }
+            }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).frame(width: 36, height: 40)
         }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Song actions")
@@ -562,6 +569,7 @@ struct PlayerPage: View {
     @ViewState private var interaction = 0
     @ViewState private var adjusting = false
     @ViewState private var showsSleepTimer = false
+    @ViewState private var showsLyricsTiming = false
     private var expanded: Bool { lyricsVisible || queueVisible }
     private var visibilityTask: String { "\(lyricsVisible):\(lyricsAvailable):\(queueVisible):\(store.isPlaying):\(voiceOver):\(adjusting):\(interaction)" }
 
@@ -602,6 +610,7 @@ struct PlayerPage: View {
             .accessibilityElement(children: .contain).accessibilityIdentifier("now-playing")
             .accessibilityAction(named: "Show playback controls", revealControls)
             .sheet(isPresented: $showsSleepTimer) { PlayerSleepTimerSheet() }
+            .sheet(isPresented: $showsLyricsTiming, onDismiss: revealControls) { LyricsTimingSheet() }
             .task(id: visibilityTask) {
                 guard lyricsVisible, lyricsAvailable, !queueVisible, store.isPlaying, !voiceOver, !adjusting else {
                     withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { controlsHidden = false }
@@ -637,7 +646,7 @@ struct PlayerPage: View {
                     ScrollView { QueueContents(showsCurrent: false).padding(.vertical, 8) }
                         .scrollBounceBehavior(.basedOnSize)
                 } else if lyricsVisible {
-                    MusicLyricsView(compactOptions: true, onInteraction: revealControls,
+                    MusicLyricsView(compactOptions: true, onTiming: { showsLyricsTiming = true }, onInteraction: revealControls,
                         onAvailabilityChange: { lyricsAvailable = $0 })
                 } else {
                     let side = max(0, min(420, space.size.width, space.size.height))
@@ -717,6 +726,9 @@ struct PlayerPage: View {
         Menu {
             MusicTrackActions(track: store.current)
             Button { showsSleepTimer = true } label: { Label("Sleep timer", systemImage: "moon") }
+            if !queueVisible {
+                Button { showsLyricsTiming = true } label: { Label("Lyrics timing", systemImage: "slider.horizontal.3") }
+            }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 22, weight: .semibold)).frame(width: 44, height: 44)
         }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Song actions")

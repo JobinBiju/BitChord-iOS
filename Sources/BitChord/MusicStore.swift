@@ -92,9 +92,11 @@ final class MusicStore: ObservableObject {
     let lyricsClient: LyricsClient
     let http: YouTubeHTTP
     @Published var appearance = "System" { didSet { persist() } }
-    @Published var sleepDeadline: Date?
-    @Published var sleepAfterTrack = false
+    @Published private(set) var sleepDeadline: ContinuousClock.Instant?
+    @Published private(set) var sleepAfterTrack = false
+    @Published var sleepTimerFadeOut = true { didSet { persist() } }
     private var sleepTask: Task<Void, Never>?
+    private var sleepGain: Float = 1
     lazy var youtubeAccount = YouTubeAccount(directory: storage.directory)
     let resources: URL
     private let systemIntegration: Bool
@@ -181,6 +183,7 @@ final class MusicStore: ObservableObject {
         appearance = snapshot.appearance ?? "System"
         audioQuality = snapshot.audioQuality ?? 320_000
         crossfadeSeconds = snapshot.crossfadeSeconds ?? 0
+        sleepTimerFadeOut = snapshot.sleepTimerFadeOut ?? true
         equalizer = snapshot.equalizer?.normalized ?? EqualizerSettings()
         loudness = snapshot.loudness ?? LoudnessSettings()
         #if os(iOS)
@@ -316,7 +319,12 @@ final class MusicStore: ObservableObject {
     }
     func pause() { listeningRecorder.stopped(); cancelFade(); wantsPlayback = false; player.pause(); isPlaying = false; isBuffering = false; updateNowPlaying(); persist() }
     func next(automatically: Bool = false) {
-        if automatically && sleepAfterTrack { sleepAfterTrack = false; pause(); return }
+        if automatically && sleepAfterTrack {
+            setSleepTimer(minutes: nil)
+            seek(0)
+            pause()
+            return
+        }
         if automatically, queue.repeatMode != .one, let prefetched,
            queue.upcoming.first?.id == prefetched.entryID, prefetched.player.currentItem?.status == .readyToPlay {
             promote(prefetched, fade: 0); return
@@ -561,8 +569,8 @@ final class MusicStore: ObservableObject {
     }
     private func updateVolumes() {
         let gains = PlaybackVolume.decks(volume: volume, systemControlled: usesSystemVolume, progress: fadeProgress)
-        player.volume = gains.incoming
-        outgoingPlayer?.volume = gains.outgoing
+        player.volume = gains.incoming * sleepGain
+        outgoingPlayer?.volume = gains.outgoing * sleepGain
         updateLoudness()
     }
     private func updateEqualizer() {
@@ -761,6 +769,7 @@ final class MusicStore: ObservableObject {
         }
         snapshot.volume = volume
         snapshot.crossfadeSeconds = crossfadeSeconds
+        snapshot.sleepTimerFadeOut = sleepTimerFadeOut
         snapshot.equalizer = equalizer.normalized
         snapshot.loudness = loudness
         snapshot.playbackRate = playbackRate
@@ -800,6 +809,7 @@ final class MusicStore: ObservableObject {
         appearance = replacement.appearance ?? "System"
         audioQuality = replacement.audioQuality ?? 320_000
         crossfadeSeconds = replacement.crossfadeSeconds ?? 0
+        sleepTimerFadeOut = replacement.sleepTimerFadeOut ?? true
         equalizer = replacement.equalizer ?? EqualizerSettings()
         loudness = replacement.loudness ?? LoudnessSettings()
         queue.repeatMode = replacement.queueRepeat ?? .off
@@ -848,13 +858,53 @@ final class MusicStore: ObservableObject {
         persist()
     }
     func setSleepTimer(minutes: Int?) {
-        sleepTask?.cancel(); sleepTask = nil; sleepAfterTrack = false; sleepDeadline = nil
-        guard let minutes else { return }
-        if minutes == 0 { sleepAfterTrack = true; return }
-        sleepDeadline = Date().addingTimeInterval(Double(minutes) * 60)
-        sleepTask = Task {
-            do { try await Task.sleep(for: .seconds(minutes * 60)); pause(); sleepDeadline = nil }
-            catch { }
+        if let minutes, minutes > 0 {
+            startSleepTimer(for: .seconds(min(minutes, 720) * 60))
+        } else {
+            clearSleepTimer()
+            sleepAfterTrack = minutes == 0
+        }
+    }
+    func startSleepTimer(for duration: Duration) {
+        clearSleepTimer()
+        let clock = ContinuousClock()
+        let deadline = clock.now + duration
+        sleepDeadline = deadline
+        let fadeStart = deadline - min(duration, .seconds(30))
+        // Wake at the fade window, then use the deadline to avoid drift.
+        sleepTask = Task { [weak self] in
+            do {
+                try await clock.sleep(until: fadeStart)
+                while clock.now < deadline {
+                    try Task.checkCancellation()
+                    guard let self else { return }
+                    let remaining = clock.now.duration(to: deadline)
+                    let window = fadeStart.duration(to: deadline)
+                    let gain = sleepTimerFadeOut ? Float(max(0, remaining / window)) : 1
+                    if gain != sleepGain {
+                        sleepGain = gain
+                        updateVolumes()
+                    }
+                    try await clock.sleep(until: min(clock.now + .milliseconds(100), deadline))
+                }
+                try Task.checkCancellation()
+                guard let self else { return }
+                autoplayAdvanceWhenReady = false
+                pause()
+                clearSleepTimer()
+            } catch is CancellationError {
+                // The replacement or cancellation already restored the gain.
+            } catch { }
+        }
+    }
+    private func clearSleepTimer() {
+        sleepTask?.cancel()
+        sleepTask = nil
+        sleepAfterTrack = false
+        sleepDeadline = nil
+        if sleepGain != 1 {
+            sleepGain = 1
+            updateVolumes()
         }
     }
     private func updateNowPlaying() {

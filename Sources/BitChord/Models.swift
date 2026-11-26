@@ -113,6 +113,7 @@ struct LibrarySnapshot: Codable {
     var audioQuality: Int?
     var searchHistory: [String]?
     var crossfadeSeconds: Double?
+    var sleepTimerFadeOut: Bool?
     var pendingDownloads: [Track]?
     var downloadErrors: [String: String]?
     var equalizer: EqualizerSettings?

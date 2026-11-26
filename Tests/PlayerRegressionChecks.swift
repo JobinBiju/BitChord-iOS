@@ -35,6 +35,39 @@ import MediaPlayer
         do {
             let support = FileManager.default.temporaryDirectory.appendingPathComponent("BitChord-rename-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: support) }
+            let timerStorage = LibraryStorage(directory: support.appendingPathComponent("Timer"))
+            let timerStore = MusicStore(storage: timerStorage, resources: support, systemIntegration: false)
+            timerStore.queue.start(Array(DemoCatalog.tracks.prefix(2)))
+            let originalEntry = timerStore.queue.current?.id
+            timerStore.setSleepTimer(minutes: 0)
+            timerStore.next(automatically: true)
+            check("sleep at song end keeps the next song silent",
+                  originalEntry != nil && timerStore.queue.current?.id == originalEntry && !timerStore.sleepAfterTrack && !timerStore.isPlaying,
+                  "The natural completion consumes the timer before advancing the queue")
+
+            timerStore.volume = 1
+            timerStore.startSleepTimer(for: .seconds(4))
+            try await Task.sleep(for: .milliseconds(250))
+            let fading = timerStore.player.volume < 0.99 && timerStore.player.volume > 0
+            timerStore.setSleepTimer(minutes: 15)
+            let replacement = timerStore.sleepDeadline
+            check("resetting a fading timer restores playback gain",
+                  fading && timerStore.player.volume == 1 && replacement != nil,
+                  "A long replacement timer immediately cancels the old fade")
+            timerStore.sleepTimerFadeOut = false
+            timerStore.startSleepTimer(for: .milliseconds(300))
+            try await Task.sleep(for: .milliseconds(100))
+            let staysFull = timerStore.player.volume == 1
+            try await Task.sleep(for: .milliseconds(300))
+            check("sleep timer expiry clears the deadline with fade disabled",
+                  staysFull && timerStore.sleepDeadline == nil && timerStore.player.volume == 1 && !timerStore.isPlaying,
+                  "The timer expires at its deadline and leaves normal gain ready for resume")
+            let timerSnapshot = try timerStorage.load()
+            let timerBackup = timerStore.makeBackup()
+            check("sleep timer preference round trips",
+                  timerSnapshot.sleepTimerFadeOut == false && timerBackup.restoring(into: LibrarySnapshot()).sleepTimerFadeOut == false,
+                  "The fade preference survives native storage and the Kotlin backup key")
+
             let renamed = support.appendingPathComponent("BitChord", isDirectory: true)
             let legacy = support.appendingPathComponent("Cadence", isDirectory: true)
             check("new installation uses BitChord storage", LibraryStorage.defaultDirectory(in: support) == renamed,

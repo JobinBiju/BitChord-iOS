@@ -28,17 +28,13 @@ struct MusicSettingsView: View {
                     Picker("Playback speed", selection: $store.playbackRate) {
                         ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0], id: \.self) { rate in Text("\(rate, specifier: "%g")×").tag(Float(rate)) }
                     }
-                    Menu {
-                        ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in Button("\(minutes) minutes") { store.setSleepTimer(minutes: minutes) } }
-                        Button("After this song") { store.setSleepTimer(minutes: 0) }
-                        Button("Turn off", role: .destructive) { store.setSleepTimer(minutes: nil) }
+                    NavigationLink {
+                        SleepTimerOptions()
                     } label: {
-                        HStack {
+                        LabeledContent {
+                            SleepTimerStatus()
+                        } label: {
                             Label("Sleep timer", systemImage: "moon")
-                            Spacer()
-                            if store.sleepAfterTrack { Text("After this song").foregroundStyle(.secondary) }
-                            else if let deadline = store.sleepDeadline { Text(deadline, style: .timer).foregroundStyle(.secondary) }
-                            else { Text("Off").foregroundStyle(.secondary) }
                         }
                     }
                 }
@@ -74,6 +70,74 @@ struct MusicSettingsView: View {
         }
         #if os(macOS)
         .frame(width: 520, height: 650)
+        #endif
+    }
+}
+
+struct SleepTimerStatus: View {
+    @EnvironmentObject private var store: MusicStore
+
+    var body: some View {
+        if store.sleepAfterTrack {
+            Text("After this song")
+        } else if let deadline = store.sleepDeadline {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                let seconds = max(0, Int(ceil(ContinuousClock.now.duration(to: deadline) / .seconds(1))))
+                Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                    .monospacedDigit()
+            }
+        } else {
+            Text("Off")
+        }
+    }
+}
+
+struct SleepTimerOptions: View {
+    @EnvironmentObject private var store: MusicStore
+    @ViewState private var customMinutes = 30.0
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Timer") { SleepTimerStatus() }
+                Button("After this song") { store.setSleepTimer(minutes: 0) }
+                    .disabled(store.queue.current == nil)
+                ForEach([15, 30, 45, 60], id: \.self) { minutes in
+                    Button("\(minutes) minutes") { store.setSleepTimer(minutes: minutes) }
+                }
+            }
+            Section("Custom duration") {
+                LabeledContent("Duration", value: Duration.seconds(Int(customMinutes) * 60)
+                    .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
+                Slider(value: $customMinutes, in: 5...720, step: 5)
+                    .accessibilityLabel("Custom duration")
+                    .accessibilityValue("\(Int(customMinutes)) minutes")
+                Button("Start custom timer") { store.setSleepTimer(minutes: Int(customMinutes)) }
+            }
+            Section {
+                Toggle("Fade out before stopping", isOn: $store.sleepTimerFadeOut)
+                Button("Turn off timer", role: .destructive) { store.setSleepTimer(minutes: nil) }
+                    .disabled(store.sleepDeadline == nil && !store.sleepAfterTrack)
+            }
+        }
+        .navigationTitle("Sleep timer")
+    }
+}
+
+struct PlayerSleepTimerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            SleepTimerOptions()
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+        }
+        #if os(macOS)
+        .frame(width: 430, height: 510)
         #endif
     }
 }

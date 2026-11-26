@@ -370,6 +370,7 @@ private struct DesktopNowPlaying: View {
     @EnvironmentObject private var store: MusicStore
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ViewState private var showsSleepTimer = false
     let close: () -> Void
 
     var body: some View {
@@ -411,6 +412,7 @@ private struct DesktopNowPlaying: View {
         }
         .foregroundStyle(.primary)
         .accessibilityElement(children: .contain).accessibilityIdentifier("now-playing")
+        .sheet(isPresented: $showsSleepTimer) { PlayerSleepTimerSheet() }
     }
 
     private func musicColumn(compact: Bool) -> some View {
@@ -468,7 +470,10 @@ private struct DesktopNowPlaying: View {
     }
 
     private var songMenu: some View {
-        Menu { MusicTrackActions(track: store.current) } label: {
+        Menu {
+            MusicTrackActions(track: store.current)
+            Button { showsSleepTimer = true } label: { Label("Sleep timer", systemImage: "moon") }
+        } label: {
             Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).frame(width: 36, height: 40)
         }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Song actions")
     }
@@ -556,6 +561,7 @@ struct PlayerPage: View {
     @ViewState private var controlsHidden = false
     @ViewState private var interaction = 0
     @ViewState private var adjusting = false
+    @ViewState private var showsSleepTimer = false
     private var expanded: Bool { lyricsVisible || queueVisible }
     private var visibilityTask: String { "\(lyricsVisible):\(lyricsAvailable):\(queueVisible):\(store.isPlaying):\(voiceOver):\(adjusting):\(interaction)" }
 
@@ -595,6 +601,7 @@ struct PlayerPage: View {
         }.foregroundStyle(Color.ink)
             .accessibilityElement(children: .contain).accessibilityIdentifier("now-playing")
             .accessibilityAction(named: "Show playback controls", revealControls)
+            .sheet(isPresented: $showsSleepTimer) { PlayerSleepTimerSheet() }
             .task(id: visibilityTask) {
                 guard lyricsVisible, lyricsAvailable, !queueVisible, store.isPlaying, !voiceOver, !adjusting else {
                     withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { controlsHidden = false }
@@ -707,7 +714,10 @@ struct PlayerPage: View {
     }
 
     private var songMenu: some View {
-        Menu { MusicTrackActions(track: store.current) } label: {
+        Menu {
+            MusicTrackActions(track: store.current)
+            Button { showsSleepTimer = true } label: { Label("Sleep timer", systemImage: "moon") }
+        } label: {
             Image(systemName: "ellipsis").font(.system(size: 22, weight: .semibold)).frame(width: 44, height: 44)
         }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Song actions")
     }

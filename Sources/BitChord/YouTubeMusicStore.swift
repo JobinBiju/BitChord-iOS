@@ -29,6 +29,8 @@ import Combine
     @Published var likedIDs = Set<String>()
     @Published private(set) var pendingLikes = Set<String>()
     private var likeOverrides: [String: Bool] = [:]
+    private var removedPlaylistEntries: [String: Set<String>] = [:]
+    private var pendingRemovals = Set<String>()
     private var suggestionQuery = ""
     private var identityTask: Task<Void, Never>?
     private var subscription: AnyCancellable?
@@ -62,6 +64,7 @@ import Combine
         mixes = MusicPage(); mixesLoaded = false; mixesLoading = false; mixesError = nil
         libraryPages = [:]; likedIDs = []; detail = nil; detailItem = nil; detailHistory = []
         likeOverrides = [:]; pendingLikes = []
+        removedPlaylistEntries = [:]; pendingRemovals = []
         homeLoaded = false; exploreLoaded = false
         homeLoading = false; exploreLoading = false; libraryLoading = false; detailLoading = false; searchLoading = false; loadingMore = false
         identityTask = Task { [weak self] in
@@ -218,9 +221,13 @@ import Combine
             guard generation == self.generation else { throw CancellationError() }
             try await api.rate(id, liked: liked)
             guard generation == self.generation else { throw CancellationError() }
-            if liked && libraryPages["Liked Songs"]?.items.contains(where: { $0.track?.videoID == id }) == false {
-                libraryPages["Liked Songs"]?.items.insert(.song(track), at: 0)
-            } else if !liked { libraryPages["Liked Songs"]?.items.removeAll { $0.track?.videoID == id } }
+            func update(_ page: inout MusicPage) {
+                if liked {
+                    if !page.items.contains(where: { $0.track?.videoID == id }) { page.items.insert(.song(track), at: 0) }
+                } else { page.items.removeAll { $0.track?.videoID == id } }
+            }
+            if var page = libraryPages["Liked Songs"] { update(&page); libraryPages["Liked Songs"] = page }
+            updateDetailPages(in: "LM", update)
         } catch {
             if generation == self.generation {
                 likeOverrides[id] = previousOverride
@@ -228,6 +235,58 @@ import Combine
             }
             throw error
         }
+    }
+    /// Commit a removal to every cached copy of this playlist, even if the user
+    /// navigates while the request is in flight. Other occurrences stay intact.
+    func removeTrack(_ track: Track, from playlistID: String) async throws {
+        guard let entryID = track.playlistEntryID else { throw YouTubeMusicError.refused("Refresh this playlist before removing the song.") }
+        let id = YouTubeMusicClient.rawPlaylistID(playlistID)
+        let key = "\(id):\(entryID)"
+        guard pendingRemovals.insert(key).inserted else { return }
+        let generation = generation
+        defer { if generation == self.generation { pendingRemovals.remove(key) } }
+        await api.setSession(sessions.current)
+        guard generation == self.generation else { throw CancellationError() }
+        try await api.removeTrack(track, from: id)
+        guard generation == self.generation else { throw CancellationError() }
+        removedPlaylistEntries[id, default: []].insert(entryID)
+        updateDetailPages(in: id) { page in
+            page.items.removeAll { $0.track?.playlistEntryID == entryID }
+        }
+    }
+
+    private func updateDetailPages(in playlistID: String, _ update: (inout MusicPage) -> Void) {
+        func matches(_ item: MusicItem) -> Bool {
+            item.browseID.map(YouTubeMusicClient.rawPlaylistID) == playlistID
+        }
+        if let item = detailItem, matches(item), var page = detail {
+            update(&page); detail = page
+        }
+        for index in detailHistory.indices where matches(detailHistory[index].0) {
+            update(&detailHistory[index].1)
+        }
+    }
+
+    private func applyingDetailChanges(to page: MusicPage, for item: MusicItem) -> MusicPage {
+        guard let browseID = item.browseID else { return page }
+        let id = YouTubeMusicClient.rawPlaylistID(browseID)
+        let removed = removedPlaylistEntries[id] ?? []
+        var page = page
+        page.items.removeAll { item in
+            guard let track = item.track else { return false }
+            if let entry = track.playlistEntryID, removed.contains(entry) { return true }
+            if id == "LM", let videoID = track.videoID, !pendingLikes.contains(videoID), likeOverrides[videoID] == false { return true }
+            return false
+        }
+        return page
+    }
+
+    func allDetailTracks(for item: MusicItem) async throws -> [Track] {
+        guard let id = item.browseID else { return [] }
+        let generation = generation
+        let tracks = try await api.allTracks(id, params: item.params)
+        guard generation == self.generation else { throw CancellationError() }
+        return applyingDetailChanges(to: MusicPage(items: tracks.map(MusicItem.song)), for: item).tracks
     }
     var userPlaylists: [MusicItem] {
         (libraryPages["Playlists"]?.items ?? []).filter { item in
@@ -263,7 +322,7 @@ import Combine
             if page.title.isEmpty { page.title = item.title }
             if page.subtitle.isEmpty { page.subtitle = item.subtitle }
             if page.artworkURL == nil { page.artworkURL = item.artworkURL }
-            detail = page
+            detail = applyingDetailChanges(to: page, for: item)
         } catch is CancellationError { }
         catch { if generation == self.generation && detailItem?.id == item.id { detailError = error.localizedDescription } }
     }
@@ -281,7 +340,7 @@ import Combine
         do {
             let page = try await api.browse(id, params: item.params, continuation: token)
             guard generation == self.generation, detailItem?.id == item.id else { return }
-            detail?.items += page.items
+            detail?.items += applyingDetailChanges(to: page, for: item).items
             detail?.continuation = page.continuation == token ? nil : page.continuation
         } catch { if generation == self.generation { detailError = error.localizedDescription } }
     }

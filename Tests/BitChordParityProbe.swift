@@ -161,6 +161,7 @@ actor RequestRecorder {
         for result in LoudnessChecks.run() { check(result.step, result.passed, result.detail) }
         for result in await FragmentedAudioChecks.run(root: root) { check(result.step, result.passed, result.detail) }
         for result in await PlayerRegressionChecks.run() { check(result.step, result.passed, result.detail) }
+        for result in await MusicMutationChecks.run(root: root) { check(result.step, result.passed, result.detail) }
         for result in await BackupChecks.run() { check(result.step, result.passed, result.detail) }
         for result in ReplayChecks.run(root: root) { check(result.step, result.passed, result.detail) }
         if CommandLine.arguments.contains("--audio-tap") {

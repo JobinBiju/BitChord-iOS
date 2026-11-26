@@ -10,5 +10,5 @@ xcrun clang -std=gnu11 -O2 -target arm64-apple-macos14.0 -c Sources/AudioDSP/Bit
 xcrun swiftc -swift-version 5 -parse-as-library -module-name BitChordParity \
   -I Sources/AudioDSP .build/audio-dsp-checks.o \
   -module-cache-path "$PWD/.build/module-cache" -target arm64-apple-macos14.0 \
-  "${sources[@]}" Tests/BitChordParityProbe.swift Tests/SpotifyImportChecks.swift Tests/EqualizerChecks.swift Tests/LoudnessChecks.swift Tests/FragmentedAudioChecks.swift Tests/PlayerRegressionChecks.swift Tests/BackupChecks.swift Tests/ReplayChecks.swift -o .build/parity-probe
+  "${sources[@]}" Tests/BitChordParityProbe.swift Tests/SpotifyImportChecks.swift Tests/EqualizerChecks.swift Tests/LoudnessChecks.swift Tests/FragmentedAudioChecks.swift Tests/PlayerRegressionChecks.swift Tests/MusicMutationChecks.swift Tests/BackupChecks.swift Tests/ReplayChecks.swift -o .build/parity-probe
 .build/parity-probe Tests/Fixtures/BitChord .build/parity-checks.json

@@ -75,10 +75,10 @@ struct MusicPlaylistOrderView: View {
     private func load() async {
         item = music.detailItem
         defer { loading = false }
-        guard let item, let id = item.browseID else { return }
+        guard let item, item.browseID != nil else { return }
         do {
             let values: [Track]
-            if music.detail?.continuation != nil { values = try await music.api.allTracks(id, params: item.params) }
+            if music.detail?.continuation != nil { values = try await music.allDetailTracks(for: item) }
             else { values = music.detail?.tracks ?? [] }
             guard values.allSatisfy({ $0.playlistEntryID != nil }) else {
                 throw YouTubeMusicError.refused("YouTube did not provide the playlist entries needed to reorder these songs. Refresh the playlist and try again.")

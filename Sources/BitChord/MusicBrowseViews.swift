@@ -387,7 +387,7 @@ struct MusicDetailPage: View {
             defer { preparing = false }
             do {
                 let tracks: [Track]
-                if page.continuation != nil, let id = item.browseID { tracks = try await music.api.allTracks(id, params: item.params) }
+                if page.continuation != nil { tracks = try await music.allDetailTracks(for: item) }
                 else { tracks = page.tracks }
                 guard music.detailItem?.id == item.id else { return }
                 store.play(shuffle ? tracks.shuffled() : tracks, at: shuffle ? 0 : selected)
@@ -414,7 +414,7 @@ struct MusicDetailPage: View {
             defer { preparing = false }
             do {
                 let tracks: [Track]
-                if page.continuation != nil, let id = item.browseID { tracks = try await music.api.allTracks(id, params: item.params) }
+                if page.continuation != nil { tracks = try await music.allDetailTracks(for: item) }
                 else { tracks = page.tracks }
                 store.download(tracks); store.toast("Songs added to downloads")
             } catch { store.message = error.localizedDescription }
@@ -475,7 +475,7 @@ struct MusicTrackActions: View {
             if let id = track.albumID { Button("Go to Album", systemImage: "square.stack") { Task { await store.music.open(MusicItem(id: id, title: track.album, subtitle: track.artist, artworkURL: track.artworkURL, browseID: id, kind: "Album")) } } }
             if store.music.detail?.editable == true, let playlistID = store.music.detailItem?.browseID, track.playlistEntryID != nil {
                 Button("Remove from Playlist", systemImage: "minus.circle", role: .destructive) {
-                    Task { do { try await store.music.api.removeTrack(track, from: playlistID); store.music.detail?.items.removeAll { $0.track?.playlistEntryID == track.playlistEntryID } } catch { store.message = error.localizedDescription } }
+                    Task { do { try await store.music.removeTrack(track, from: playlistID) } catch { store.message = error.localizedDescription } }
                 }
             }
         }

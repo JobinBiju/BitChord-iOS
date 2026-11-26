@@ -61,8 +61,21 @@ final class MusicStore: ObservableObject {
     @Published var importing = false
     @Published var snapshot: LibrarySnapshot
     @Published var queue = PlaybackQueue() {
-        didSet { updateNowPlaying(); persist(); schedulePrefetch() }
+        didSet {
+            if queueRemovalUndo != nil && oldValue != queue { clearQueueRemovalUndo() }
+            updateNowPlaying()
+            persist()
+            schedulePrefetch()
+        }
     }
+    private struct QueueRemovalUndo {
+        let queue: PlaybackQueue
+        let count: Int
+        let deadline: ContinuousClock.Instant
+    }
+    @Published private var queueRemovalUndo: QueueRemovalUndo?
+    private var queueUndoExpiry: Task<Void, Never>?
+    var undoableQueueRemovalCount: Int? { queueRemovalUndo?.count }
     @Published var position: Double = 0
     @Published var duration: Double = 0
     @Published var isPlaying = false
@@ -80,7 +93,11 @@ final class MusicStore: ObservableObject {
     @Published private(set) var equalizerWarning: String?
     @Published private(set) var equalizerActive = false
     @Published var shuffleEnabled = false {
-        didSet { updateNowPlaying(); persist() }
+        didSet {
+            if oldValue != shuffleEnabled { clearQueueRemovalUndo() }
+            updateNowPlaying()
+            persist()
+        }
     }
     @Published var volume: Double = 0.7 {
         didSet { updateVolumes(); snapshot.volume = volume; persist() }
@@ -319,6 +336,7 @@ final class MusicStore: ObservableObject {
     }
     func resume() {
         guard queue.current != nil else { return }
+        clearQueueRemovalUndo()
         wantsPlayback = true
         if isBuffering && playbackTask != nil { return }
         if loadedID == current.id, player.currentItem?.status != .failed {
@@ -329,7 +347,17 @@ final class MusicStore: ObservableObject {
         }
         else { prepareCurrent(autoplay: true, resumeAt: position) }
     }
-    func pause() { listeningRecorder.stopped(); cancelFade(); wantsPlayback = false; player.pause(); isPlaying = false; isBuffering = false; updateNowPlaying(); persist() }
+    func pause() {
+        clearQueueRemovalUndo()
+        listeningRecorder.stopped()
+        cancelFade()
+        wantsPlayback = false
+        player.pause()
+        isPlaying = false
+        isBuffering = false
+        updateNowPlaying()
+        persist()
+    }
     func next(automatically: Bool = false) {
         if automatically && sleepAfterTrack {
             setSleepTimer(minutes: nil)
@@ -357,6 +385,38 @@ final class MusicStore: ObservableObject {
         guard queue.replayHistory(entry.id) else { return }
         prepareCurrent(autoplay: true)
     }
+    func removeQueueEntries(_ ids: Set<UUID>) {
+        let before = queue
+        var remaining = before
+        remaining.remove(ids)
+        let count = before.entries.count - remaining.entries.count
+        guard count > 0 else { return }
+        clearQueueRemovalUndo()
+        queue = remaining
+        guard outgoingPlayer == nil else { return }
+        let deadline = ContinuousClock.now + .milliseconds(4_500)
+        queueRemovalUndo = QueueRemovalUndo(queue: before, count: count, deadline: deadline)
+        queueUndoExpiry = Task { [weak self] in
+            do { try await ContinuousClock().sleep(until: deadline) }
+            catch { return }
+            guard !Task.isCancelled else { return }
+            self?.clearQueueRemovalUndo()
+        }
+    }
+    func undoQueueRemoval() {
+        guard let undo = queueRemovalUndo else { return }
+        clearQueueRemovalUndo()
+        guard ContinuousClock.now < undo.deadline, outgoingPlayer == nil else { return }
+        // Queue publication refreshes prefetch and metadata. The playing deck
+        // and transport position stay in place because the edit spared its row.
+        queue = undo.queue
+    }
+    private func clearQueueRemovalUndo() {
+        guard queueRemovalUndo != nil else { return }
+        queueUndoExpiry?.cancel()
+        queueUndoExpiry = nil
+        queueRemovalUndo = nil
+    }
     func enqueue(_ track: Track, next: Bool = false) {
         queue.append(track, next: next)
         remember(track); persist()
@@ -375,8 +435,9 @@ final class MusicStore: ObservableObject {
         shuffleEnabled = enabled
     }
     func seek(_ seconds: Double) {
-        cancelFade()
         guard seconds.isFinite else { return }
+        clearQueueRemovalUndo()
+        cancelFade()
         // A stream may not have exposed its duration when a saved seek is
         // restored. Do not clamp that seek to the one-second loading range.
         position = duration > 1 ? min(duration, max(0, seconds)) : max(0, seconds)
@@ -393,6 +454,7 @@ final class MusicStore: ObservableObject {
         return resources.appendingPathComponent("Audio").appendingPathComponent(file)
     }
     private func prepareCurrent(autoplay: Bool, resumeAt: Double = 0) {
+        clearQueueRemovalUndo()
         autoplayTask?.cancel(); autoplayTask = nil; autoplayRequest = UUID(); autoplayAdvanceWhenReady = false
         listeningRecorder.stopped()
         cancelFade(); cancelPrefetch()
@@ -1045,6 +1107,7 @@ final class MusicStore: ObservableObject {
         NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] notification in
             let reason = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
             Task { @MainActor in
+                self?.clearQueueRemovalUndo()
                 self?.updateAudioRoute()
                 if reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue { self?.pause() }
             }

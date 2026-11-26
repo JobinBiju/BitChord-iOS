@@ -35,6 +35,43 @@ import MediaPlayer
         do {
             let support = FileManager.default.temporaryDirectory.appendingPathComponent("BitChord-rename-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: support) }
+            let undoStorage = LibraryStorage(directory: support.appendingPathComponent("QueueUndo"))
+            let undoStore = MusicStore(storage: undoStorage, resources: support, systemIntegration: false)
+            let tracks = DemoCatalog.tracks
+            undoStore.queue.start([tracks[0], tracks[1], tracks[0], tracks[3], tracks[0]], at: 2)
+            let originalQueue = undoStore.queue
+            let deck = undoStore.player
+            undoStore.position = 12
+            undoStore.removeQueueEntries([originalQueue.entries[0].id, originalQueue.entries[3].id])
+            let showedUndo = undoStore.undoableQueueRemovalCount == 2
+            undoStore.undoQueueRemoval()
+            let savedQueue = try undoStorage.load()
+            check("undo restores exact queue occurrences without restarting the player",
+                  showedUndo && undoStore.queue == originalQueue && undoStore.position == 12 &&
+                  undoStore.player === deck && undoStore.undoableQueueRemovalCount == nil &&
+                  savedQueue.queueIndex == 2 && savedQueue.queueTracks == originalQueue.entries.map(\.track),
+                  "Undo restores one history row and one upcoming row, preserving duplicate identity and saving the result")
+            undoStore.removeQueueEntries([originalQueue.entries[0].id])
+            undoStore.removeQueueEntries([originalQueue.entries[3].id])
+            undoStore.undoQueueRemoval()
+            check("queue undo restores only the most recent removal",
+                  undoStore.queue.entries.map(\.id) == originalQueue.entries.dropFirst().map(\.id),
+                  "An earlier committed removal remains in effect")
+            undoStore.removeQueueEntries([originalQueue.entries[3].id])
+            _ = undoStore.queue.advance()
+            let advancedQueue = undoStore.queue
+            undoStore.undoQueueRemoval()
+            check("advancing playback invalidates the pending queue undo",
+                  undoStore.undoableQueueRemovalCount == nil && undoStore.queue == advancedQueue,
+                  "A late undo cannot rewind playback or overwrite the live queue")
+            undoStore.removeQueueEntries([originalQueue.entries[1].id])
+            let expiredQueue = undoStore.queue
+            try await Task.sleep(for: .milliseconds(4_650))
+            undoStore.undoQueueRemoval()
+            check("queue undo expires",
+                  undoStore.undoableQueueRemovalCount == nil && undoStore.queue == expiredQueue,
+                  "Removed rows stay removed after the 4.5-second undo window")
+
             let timerStorage = LibraryStorage(directory: support.appendingPathComponent("Timer"))
             let timerStore = MusicStore(storage: timerStorage, resources: support, systemIntegration: false)
             timerStore.queue.start(Array(DemoCatalog.tracks.prefix(2)))

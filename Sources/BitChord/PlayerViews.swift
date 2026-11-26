@@ -463,7 +463,7 @@ private struct DesktopNowPlaying: View {
         if store.playerMode == .lyrics {
             MusicLyricsView(largeType: true, onTiming: { showsLyricsTiming = true })
         }
-        else { ScrollView { QueueContents().padding(.vertical, 12) }.scrollBounceBehavior(.basedOnSize) }
+        else { QueueScrollView(verticalPadding: 12) }
     }
 
     private var favorite: some View {
@@ -643,8 +643,7 @@ struct PlayerPage: View {
             // controls never move when pausing, and the artwork never scrolls.
             GeometryReader { space in
                 if queueVisible {
-                    ScrollView { QueueContents(showsCurrent: false).padding(.vertical, 8) }
-                        .scrollBounceBehavior(.basedOnSize)
+                    QueueScrollView(showsCurrent: false, verticalPadding: 8)
                 } else if lyricsVisible {
                     MusicLyricsView(compactOptions: true, onTiming: { showsLyricsTiming = true }, onInteraction: revealControls,
                         onAvailabilityChange: { lyricsAvailable = $0 })
@@ -893,7 +892,7 @@ struct QueueContents: View {
             endSelection()
         }.disabled(!tracks.contains(where: \.isYouTube))
         Button("Remove", systemImage: "minus.circle", role: .destructive) {
-            store.queue.remove(Set(entries.map(\.id)))
+            store.removeQueueEntries(Set(entries.map(\.id)))
             endSelection()
         }.disabled(tracks.isEmpty)
     }
@@ -925,7 +924,7 @@ struct QueueContents: View {
                 store.queue.moveUp(entry.id)
             }.disabled(startsSection)
             SymbolButton(symbol: "minus.circle", label: "Remove \(entry.track.title) from queue", size: 16, color: .quiet) {
-                store.queue.remove(entry.id)
+                store.removeQueueEntries([entry.id])
             }
         }
         .padding(.vertical, 3)
@@ -984,13 +983,40 @@ struct QueueContents: View {
     }
 }
 
-struct QueueSheet: View {
+private struct QueueScrollView: View {
     @EnvironmentObject private var store: MusicStore
+    var showsCurrent = true
+    var verticalPadding: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            QueueContents(showsCurrent: showsCurrent).padding(.vertical, verticalPadding)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 4) {
+            if let count = store.undoableQueueRemovalCount {
+                HStack {
+                    Text(count == 1 ? "Song removed from queue" : "\(count) songs removed from queue")
+                        .font(.subheadline)
+                    Spacer(minLength: 8)
+                    Button("Undo", action: store.undoQueueRemoval)
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Undo queue removal")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+}
+
+struct QueueSheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(spacing: 20) {
             HStack { Text("Your queue").font(.title2.bold()); Spacer(); SymbolButton(symbol: "xmark", label: "Close queue") { dismiss() } }
-            ScrollView { QueueContents() }
+            QueueScrollView()
         }.padding(26).foregroundStyle(Color.ink).background(Color.paper)
             #if os(macOS)
             .frame(width: 460, height: 620)

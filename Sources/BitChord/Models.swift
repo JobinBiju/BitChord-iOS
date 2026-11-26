@@ -43,7 +43,7 @@ struct QueueEntry: Identifiable, Equatable {
     var contextOrder: Int?
 }
 
-struct PlaybackQueue {
+struct PlaybackQueue: Equatable {
     private(set) var entries: [QueueEntry] = []
     private(set) var index = 0
     var repeatMode: RepeatMode = .off

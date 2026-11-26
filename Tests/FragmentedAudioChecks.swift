@@ -70,6 +70,16 @@ enum FragmentedAudioChecks {
             let duration = try await AVURLAsset(url: temporary).load(.duration).seconds
             check("native fragmented AAC duration", abs(duration - 2) < 0.05,
                   "AVFoundation reports \(duration) seconds for two seconds of silence, within two AAC frames of encoder priming")
+            let aacDetails = await PlaybackAudioFormat.inspect(AVURLAsset(url: temporary))
+            check("playback diagnostics identify actual AAC without a PCM bit depth",
+                  aacDetails?.codec == "AAC" && aacDetails?.sampleRate == 44_100 && aacDetails?.channels == 2 && aacDetails?.bitDepth == nil,
+                  "The compressed fixture describes AAC stereo at 44.1 kHz and does not claim a decoded or source bit depth")
+            let pcm = URL(fileURLWithPath: "Resources/Audio/first-light.wav")
+            let pcmDetails = await PlaybackAudioFormat.inspect(AVURLAsset(url: pcm))
+            check("playback diagnostics read local PCM format",
+                  pcmDetails?.codec == "Linear PCM" && pcmDetails?.sampleRate == 22_050 &&
+                  pcmDetails?.channels == 1 && pcmDetails?.bitDepth == 16,
+                  "The bundled local WAV reports its real 16-bit mono format")
 
             let staging = FileManager.default.temporaryDirectory.appendingPathComponent("BitChord-partial-\(UUID())")
             defer { try? FileManager.default.removeItem(at: staging) }

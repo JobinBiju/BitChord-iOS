@@ -3,6 +3,55 @@ import Foundation
 import AudioDSP
 import AVFoundation
 
+struct PlaybackAudioFormat: Equatable {
+    let codec: String?
+    let sampleRate: Double?
+    let channels: Int?
+    let bitDepth: Int?
+    let estimatedBitrate: Double?
+
+    static func inspect(_ asset: AVAsset) async -> Self? {
+        guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
+              let formats = try? await track.load(.formatDescriptions),
+              let format = formats.first else { return nil }
+        // A changing stream can describe several formats. Don't present the
+        // first format as a single definitive value in that case.
+        let unique = formats.allSatisfy { CMFormatDescriptionEqual($0, otherFormatDescription: format) }
+        let bitrate = (try? await track.load(.estimatedDataRate)).map(Double.init)
+        guard unique else {
+            return Self(codec: nil, sampleRate: nil, channels: nil, bitDepth: nil,
+                        estimatedBitrate: positive(bitrate))
+        }
+        let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee
+        let subtype = CMFormatDescriptionGetMediaSubType(format)
+        let preservesBitDepth = [kAudioFormatLinearPCM, kAudioFormatAppleLossless, kAudioFormatFLAC].contains(subtype)
+        return Self(
+            codec: codecName(subtype),
+            sampleRate: positive(asbd?.mSampleRate),
+            channels: asbd.map { Int($0.mChannelsPerFrame) }.flatMap { $0 > 0 ? $0 : nil },
+            bitDepth: preservesBitDepth ? asbd.map { Int($0.mBitsPerChannel) }.flatMap { $0 > 0 ? $0 : nil } : nil,
+            estimatedBitrate: positive(bitrate)
+        )
+    }
+
+    private static func positive(_ value: Double?) -> Double? {
+        guard let value, value.isFinite, value > 0 else { return nil }
+        return value
+    }
+
+    private static func codecName(_ subtype: UInt32) -> String? {
+        switch subtype {
+        case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2: "AAC"
+        case kAudioFormatMPEGLayer3: "MP3"
+        case kAudioFormatFLAC: "FLAC"
+        case kAudioFormatAppleLossless: "ALAC"
+        case kAudioFormatLinearPCM: "Linear PCM"
+        case kAudioFormatOpus: "Opus"
+        default: nil
+        }
+    }
+}
+
 enum EqualizerMode: String, Codable, CaseIterable { case tone = "Tone", manual = "Manual" }
 
 // Matches BitChord's metadata-based gain policy; unknown levels stay at unity.

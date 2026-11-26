@@ -372,6 +372,7 @@ private struct DesktopNowPlaying: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var showsSleepTimer = false
     @ViewState private var showsLyricsTiming = false
+    @ViewState private var showsPlaybackDetails = false
     let close: () -> Void
 
     var body: some View {
@@ -415,6 +416,7 @@ private struct DesktopNowPlaying: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("now-playing")
         .sheet(isPresented: $showsSleepTimer) { PlayerSleepTimerSheet() }
         .sheet(isPresented: $showsLyricsTiming) { LyricsTimingSheet() }
+        .sheet(isPresented: $showsPlaybackDetails) { PlaybackDetailsSheet() }
     }
 
     private func musicColumn(compact: Bool) -> some View {
@@ -477,6 +479,7 @@ private struct DesktopNowPlaying: View {
         Menu {
             MusicTrackActions(track: store.current)
             Button { showsSleepTimer = true } label: { Label("Sleep timer", systemImage: "moon") }
+            Button("Playback Details", systemImage: "waveform.path") { showsPlaybackDetails = true }
             if store.playerMode != .queue {
                 Button { showsLyricsTiming = true } label: { Label("Lyrics timing", systemImage: "slider.horizontal.3") }
             }
@@ -570,6 +573,7 @@ struct PlayerPage: View {
     @ViewState private var adjusting = false
     @ViewState private var showsSleepTimer = false
     @ViewState private var showsLyricsTiming = false
+    @ViewState private var showsPlaybackDetails = false
     private var expanded: Bool { lyricsVisible || queueVisible }
     private var visibilityTask: String { "\(lyricsVisible):\(lyricsAvailable):\(queueVisible):\(store.isPlaying):\(voiceOver):\(adjusting):\(interaction)" }
 
@@ -611,6 +615,7 @@ struct PlayerPage: View {
             .accessibilityAction(named: "Show playback controls", revealControls)
             .sheet(isPresented: $showsSleepTimer) { PlayerSleepTimerSheet() }
             .sheet(isPresented: $showsLyricsTiming, onDismiss: revealControls) { LyricsTimingSheet() }
+            .sheet(isPresented: $showsPlaybackDetails, onDismiss: revealControls) { PlaybackDetailsSheet() }
             .task(id: visibilityTask) {
                 guard lyricsVisible, lyricsAvailable, !queueVisible, store.isPlaying, !voiceOver, !adjusting else {
                     withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { controlsHidden = false }
@@ -725,6 +730,7 @@ struct PlayerPage: View {
         Menu {
             MusicTrackActions(track: store.current)
             Button { showsSleepTimer = true } label: { Label("Sleep timer", systemImage: "moon") }
+            Button("Playback Details", systemImage: "waveform.path") { showsPlaybackDetails = true }
             if !queueVisible {
                 Button { showsLyricsTiming = true } label: { Label("Lyrics timing", systemImage: "slider.horizontal.3") }
             }
@@ -774,6 +780,72 @@ struct PlayerPage: View {
         guard adjusting != value else { return }
         adjusting = value
         revealControls()
+    }
+}
+
+private struct PlaybackDetailsSheet: View {
+    @EnvironmentObject private var store: MusicStore
+    @Environment(\.dismiss) private var dismiss
+    @ViewState private var inspected: (item: ObjectIdentifier, format: PlaybackAudioFormat?)?
+
+    var body: some View {
+        let playback = store.playbackDetails
+        let item = playback.map { ObjectIdentifier($0.item) }
+        NavigationStack {
+            Form {
+                Section("Now Playing") {
+                    LabeledContent("Song", value: store.current.title)
+                    if let playback {
+                        LabeledContent("Source", value: playback.source)
+                        if let rate = playback.streamBitrate {
+                            LabeledContent("Reported stream bitrate", value: bitrate(Double(rate)))
+                        }
+                        if let client = playback.client { LabeledContent("Stream client", value: client) }
+                    }
+                }
+                Section("Audio Track") {
+                    if let item, inspected?.item == item {
+                        if let format = inspected?.format {
+                            if let codec = format.codec { LabeledContent("Codec", value: codec) }
+                            if let rate = format.sampleRate {
+                                LabeledContent("Sample rate", value: "\((rate / 1_000).formatted(.number.precision(.fractionLength(0...2)))) kHz")
+                            }
+                            if let channels = format.channels { LabeledContent("Channels", value: "\(channels)") }
+                            if let depth = format.bitDepth { LabeledContent("Source bit depth", value: "\(depth) bit") }
+                            if let rate = format.estimatedBitrate {
+                                LabeledContent("Estimated bitrate", value: bitrate(rate))
+                            }
+                            if format.codec == nil && format.sampleRate == nil && format.channels == nil && format.estimatedBitrate == nil {
+                                Text("Audio format unavailable.").foregroundStyle(.secondary)
+                            }
+                        } else {
+                            Text("Audio format unavailable.").foregroundStyle(.secondary)
+                        }
+                    } else if item != nil {
+                        ProgressView("Reading audio format…")
+                    } else {
+                        Text("Audio format appears after a track loads.").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .navigationTitle("Playback Details")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .task(id: item) {
+            guard let item, let playback else { inspected = nil; return }
+            let format = await PlaybackAudioFormat.inspect(playback.item.asset)
+            guard !Task.isCancelled else { return }
+            inspected = (item, format)
+        }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 390)
+        #endif
+    }
+
+    private func bitrate(_ rate: Double) -> String {
+        "\((rate / 1_000).formatted(.number.precision(.fractionLength(0)))) kbps"
     }
 }
 

@@ -281,6 +281,15 @@ final class MusicStore: ObservableObject {
         return seconds.isFinite ? max(0, seconds) : position
     }
 
+    var playbackDetails: (item: AVPlayerItem, source: String, streamBitrate: Int?, client: String?)? {
+        guard loadedID == current.id, let item = player.currentItem, item.status != .failed else { return nil }
+        if let stream = currentStream {
+            let source = stream.isHLS ? "YouTube Music (HLS)" : "YouTube Music"
+            return (item, source, stream.bitrate > 0 ? stream.bitrate : nil, stream.client)
+        }
+        return (item, current.isYouTube ? "Downloaded audio" : "Local audio", nil, nil)
+    }
+
     func setLyricsOffset(_ milliseconds: Int) {
         let offset = LyricsOffset.clamped(milliseconds)
         guard lyricsOffsetMs != offset else { return }

@@ -325,6 +325,8 @@ struct MusicDetailPage: View {
             Button("Delete Playlist", role: .destructive) { remove() }
         }
         .sheet(isPresented: $reordering) { MusicPlaylistOrderView(music: music).environmentObject(store) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("catalog-detail-\(music.detailItem?.kind.lowercased() ?? "collection")")
     }
     private var standardDetail: some View {
         VStack(alignment: .leading, spacing: 24) {

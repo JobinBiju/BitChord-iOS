@@ -60,6 +60,14 @@ import AppKit
             var backup = store.makeBackup(); backup.listening = history.buckets
             do { try store.restoreBackup(backup) } catch { store.message = "Replay fixture could not load: \(error.localizedDescription)" }
         }
+        if args.contains("--ui-screenshots"), args.contains("--ui-navigation") {
+            Task { @MainActor in
+                await store.music.start()
+                store.collection = MusicCollection.curated[0]
+                await store.music.open(MusicItem(id: "album", title: "OK Computer", subtitle: "Radiohead", browseID: "MPREfixture", kind: "Album"))
+                await store.music.open(MusicItem(id: "artist", title: "Radiohead", subtitle: "", browseID: "UCfixture", kind: "Artist"))
+            }
+        }
         if args.contains("--ui-screenshots"), args.contains("--ui-playlist") {
             Task { @MainActor in
                 await store.music.start()

@@ -77,6 +77,33 @@ import XCTest
         add(attachment)
     }
 
+    func testEdgeSwipeBackAcrossCatalogAndLocalCollections() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-screenshots", "--ui-navigation"]
+        app.launchEnvironment["BITCHORD_UI_TEST_SESSION"] = UUID().uuidString
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.otherElements["catalog-detail-artist"].waitForExistence(timeout: 8))
+        let window = app.windows.firstMatch
+        func swipeBack() {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.45)).press(forDuration: 0.05,
+                thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.45)))
+        }
+        // A normal vertical scroll must not pop the artist page.
+        app.swipeUp()
+        XCTAssertTrue(app.otherElements["catalog-detail-artist"].exists)
+        swipeBack()
+        XCTAssertTrue(app.otherElements["catalog-detail-album"].waitForExistence(timeout: 5))
+        swipeBack()
+        XCTAssertTrue(app.otherElements["local-collection-detail"].waitForExistence(timeout: 5), app.debugDescription)
+        swipeBack()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Back"].exists)
+    }
+
     func testPlaylistPresentationAndPlayback() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

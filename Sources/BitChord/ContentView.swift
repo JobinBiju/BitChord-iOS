@@ -1,5 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if os(iOS)
+import UIKit
+#endif
 
 struct ContentView: View {
     @EnvironmentObject private var store: MusicStore
@@ -71,6 +74,7 @@ struct ContentView: View {
     }
 
     @ViewBuilder private func page(wide: Bool) -> some View {
+        Group {
         #if os(iOS)
         if !wide, store.music.detailItem?.kind == "Playlist" {
             MusicDetailPage(music: store.music, compactPlaylist: true)
@@ -79,6 +83,14 @@ struct ContentView: View {
         #else
         standardPage(wide: wide)
         #endif
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .id(store.music.detailItem?.id ?? store.collection?.id ?? store.tab.rawValue)
+        .modifier(BrowseBackGesture(enabled: store.music.detailItem != nil || store.collection != nil) {
+            if store.music.detailItem != nil { store.music.back() }
+            else { store.collection = nil }
+        })
     }
 
     private func standardPage(wide: Bool) -> some View {
@@ -149,6 +161,65 @@ struct ContentView: View {
         #endif
     }
 }
+
+/// Catalog navigation keeps its own history across tabs. Give every detail
+/// route the same edge gesture, without taking over ordinary list scrolling.
+private struct BrowseBackGesture: ViewModifier {
+    let enabled: Bool
+    let back: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private func goBack() { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22), back) }
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        Group {
+            if #available(iOS 18, *) {
+                content.gesture(NativeBrowseBackGesture(enabled: enabled, back: goBack))
+            } else {
+                content.simultaneousGesture(
+                    DragGesture(minimumDistance: 16).onEnded { gesture in
+                        guard enabled, gesture.startLocation.x < 28,
+                              gesture.translation.width > 40,
+                              gesture.translation.width > abs(gesture.translation.height) * 1.5,
+                              gesture.translation.width > 80 || gesture.predictedEndTranslation.width > 160 else { return }
+                        goBack()
+                    }, including: enabled ? .all : .subviews
+                )
+            }
+        }.accessibilityAction(.escape) { if enabled { goBack() } }
+        #else
+        content
+        #endif
+    }
+}
+
+#if os(iOS)
+/// A native edge recognizer cooperates with nested scroll views. A broad
+/// SwiftUI drag can be cancelled by a song list's pan recognizer on iOS 26.
+@available(iOS 18, *)
+private struct NativeBrowseBackGesture: UIGestureRecognizerRepresentable {
+    let enabled: Bool
+    let back: () -> Void
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeUIGestureRecognizer(context: Context) -> UIScreenEdgePanGestureRecognizer {
+        let gesture = UIScreenEdgePanGestureRecognizer()
+        gesture.edges = .left
+        gesture.delegate = context.coordinator
+        gesture.isEnabled = enabled
+        return gesture
+    }
+    func updateUIGestureRecognizer(_ gesture: UIScreenEdgePanGestureRecognizer, context: Context) { gesture.isEnabled = enabled }
+    func handleUIGestureRecognizerAction(_ gesture: UIScreenEdgePanGestureRecognizer, context: Context) {
+        guard enabled, gesture.state == .ended else { return }
+        let translation = gesture.translation(in: gesture.view)
+        guard translation.x > 40, translation.x > abs(translation.y) * 1.5,
+              translation.x > 80 || gesture.velocity(in: gesture.view).x > 350 else { return }
+        back()
+    }
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
+    }
+}
+#endif
 
 struct Sidebar: View {
     @EnvironmentObject private var store: MusicStore
@@ -321,7 +392,7 @@ struct CollectionPage: View {
                 }
             }
             Text("\(collection.trackIDs.count) songs").font(.footnote).foregroundStyle(Color.quiet)
-        }
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("local-collection-detail")
     }
     private var art: some View { PlaylistArtwork(tracks: store.tracks(in: collection)).clipShape(RoundedRectangle(cornerRadius: 15)) }
     private var heading: some View {

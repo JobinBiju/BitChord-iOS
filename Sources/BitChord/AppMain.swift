@@ -68,6 +68,17 @@ import AppKit
                 await store.music.open(MusicItem(id: "artist", title: "Radiohead", subtitle: "", browseID: "UCfixture", kind: "Artist"))
             }
         }
+        if args.contains("--ui-screenshots"), args.contains("--ui-collection-style") {
+            Task { @MainActor in
+                await store.music.start()
+                let tracks = [DemoCatalog.tracks[0], DemoCatalog.tracks[1], DemoCatalog.tracks[0]]
+                let playlist = SavedPlaylist(name: "Saved for later", trackIDs: tracks.map(\.id))
+                store.snapshot.playlists = [playlist]
+                store.collection = MusicCollection(id: playlist.id.uuidString, title: playlist.name, subtitle: "Your playlist · 3 songs", artwork: 0, trackIDs: playlist.trackIDs)
+                await store.music.open(MusicItem(id: "album", title: "OK Computer", subtitle: "Radiohead", browseID: "MPREfixture", kind: "Album"))
+                store.music.detail?.title = "An album with a long title that stays readable on every screen"
+            }
+        }
         if args.contains("--ui-screenshots"), args.contains("--ui-playlist") {
             Task { @MainActor in
                 await store.music.start()

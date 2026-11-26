@@ -7,7 +7,6 @@ import UIKit
 struct ContentView: View {
     @EnvironmentObject private var store: MusicStore
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var playerTransition
     var body: some View {
         GeometryReader { geometry in
@@ -27,7 +26,7 @@ struct ContentView: View {
         #endif
         .modifier(PlayerPresentation(isPresented: $store.showsPlayer, namespace: playerTransition))
         .sheet(isPresented: $store.showsQueue) { QueueSheet().environmentObject(store) }
-        .preferredColorScheme(store.appearance == "System" ? nil : store.appearance == "Dark" ? .dark : .light)
+        .preferredColorScheme(detailPresented ? .dark : store.appearance == "System" ? nil : store.appearance == "Dark" ? .dark : .light)
         .sheet(isPresented: $store.showsSettings) { MusicSettingsView().environmentObject(store) }
         .sheet(isPresented: $store.showsYouTube) { MusicAccountView(sessions: store.musicSession).environmentObject(store) }
         .sheet(isPresented: $store.showsSpotifyImport) { MusicSpotifyImportView(api: store.music.api, http: store.http).environmentObject(store) }
@@ -47,6 +46,8 @@ struct ContentView: View {
         .task { await store.music.start() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { store.persist() } }
     }
+
+    private var detailPresented: Bool { store.music.detailItem != nil || store.collection != nil }
 
     @ViewBuilder private func layout(wide: Bool) -> some View {
         #if os(iOS)
@@ -75,14 +76,9 @@ struct ContentView: View {
 
     @ViewBuilder private func page(wide: Bool) -> some View {
         Group {
-        #if os(iOS)
-        if !wide, store.music.detailItem?.kind == "Playlist" {
-            MusicDetailPage(music: store.music, compactPlaylist: true)
-                .id(store.music.detailItem?.id)
-        } else { standardPage(wide: wide) }
-        #else
-        standardPage(wide: wide)
-        #endif
+            if store.music.detailItem != nil { MusicDetailPage(music: store.music) }
+            else if let collection = store.collection { CollectionPage(collection: collection) }
+            else { standardPage(wide: wide) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
@@ -97,29 +93,18 @@ struct ContentView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 27) {
                 PageHeader(wide: wide)
-                if store.music.detailItem != nil { MusicDetailPage(music: store.music) }
-                else if let collection = store.collection { CollectionPage(collection: collection) }
-                else {
-                    switch store.tab {
-                    case .home: MusicFeedPage(music: store.music)
-                    case .explore: MusicFeedPage(music: store.music, explore: true)
-                    case .radio: MusicMixesPage(music: store.music)
-                    case .library: MusicLibraryPage(music: store.music)
-                    case .search: MusicSearchPage(music: store.music)
-                    }
+                switch store.tab {
+                case .home: MusicFeedPage(music: store.music)
+                case .explore: MusicFeedPage(music: store.music, explore: true)
+                case .radio: MusicMixesPage(music: store.music)
+                case .library: MusicLibraryPage(music: store.music)
+                case .search: MusicSearchPage(music: store.music)
                 }
             }.padding(.horizontal, wide ? 34 : 22).padding(.top, wide ? 16 : 14).padding(.bottom, pageBottomPadding)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .background {
-            Color.paper
-            #if os(macOS)
-            if let url = store.music.detail?.artworkURL ?? store.music.detailItem?.artworkURL {
-                MusicArtwork(url: url).blur(radius: 85).scaleEffect(1.3).opacity(colorScheme == .dark ? 0.2 : 0.1)
-            }
-            #endif
-        }
+        .background(Color.paper)
     }
 
     private var pageBottomPadding: CGFloat {
@@ -291,15 +276,9 @@ struct PageHeader: View {
     let wide: Bool
     var body: some View {
         HStack {
-            if store.music.detailItem != nil {
-                Button { store.music.back() } label: { Label("Back", systemImage: "chevron.left") }.buttonStyle(.plain)
-            } else if store.collection != nil {
-                Button { store.collection = nil } label: { Label("Back", systemImage: "chevron.left") }.buttonStyle(.plain)
-            } else if store.music.detailItem == nil {
-                if store.tab == .home {
-                    HStack(spacing: 11) { BitChordMark().fill(Color.primary).frame(width: 39, height: 26); Text("BitChord").font(.system(size: 31, weight: .bold)).tracking(-0.6) }
-                } else { Text(store.tab.rawValue).font(.system(size: 34, weight: .bold)).tracking(-0.5) }
-            }
+            if store.tab == .home {
+                HStack(spacing: 11) { BitChordMark().fill(Color.primary).frame(width: 39, height: 26); Text("BitChord").font(.system(size: 31, weight: .bold)).tracking(-0.6) }
+            } else { Text(store.tab.rawValue).font(.system(size: 34, weight: .bold)).tracking(-0.5) }
             Spacer()
             if !wide {
                 Button { store.showsSettings = true } label: {
@@ -363,6 +342,7 @@ struct TrackRow: View {
                     }
                 } label: { Image(systemName: "ellipsis").font(.system(size: 17)).frame(width: 34, height: 44).contentShape(Rectangle()) }
                 .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("More actions for \(track.title)")
+                .accessibilityIdentifier(contextIndex.map { "collection-track-actions-\($0)" } ?? "track-actions-\(track.id)")
         }.padding(.vertical, playlistStyle ? 5 : 8).overlay(alignment: .bottom) {
             Rectangle().fill(Color.primary.opacity(playlistStyle ? 0.16 : 0.08)).frame(height: 0.5)
                 .padding(.leading, playlistStyle ? 60 : 58)
@@ -386,32 +366,24 @@ struct CollectionPage: View {
     let collection: MusicCollection
     private var editable: Bool { store.snapshot.playlists.contains { $0.id.uuidString == collection.id } }
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .bottom, spacing: 28) { art.frame(width: 225, height: 225); heading }
-                VStack(alignment: .leading, spacing: 22) { art.frame(height: 275); heading }
-            }
-            Divider()
-            VStack(spacing: 0) {
-                ForEach(Array(store.tracks(in: collection).enumerated()), id: \.offset) { index, track in
-                    TrackRow(track: track, context: store.tracks(in: collection), contextIndex: index,
-                        removeFromPlaylist: editable ? { store.removeTrack(at: index, from: collection) } : nil)
+        let tracks = store.tracks(in: collection)
+        MusicCollectionDetail(title: collection.title, subtitle: editable ? "On This Device" : collection.subtitle,
+            canPlay: !tracks.isEmpty, back: { store.collection = nil },
+            play: { store.playCollection(collection, shuffle: $0) },
+            download: tracks.contains(where: { $0.isYouTube }) ? { store.download(tracks) } : nil) {
+                PlaylistArtwork(tracks: tracks)
+            } actions: { EmptyView() } contents: {
+                LazyVStack(spacing: 0) {
+                    Rectangle().fill(.white.opacity(0.16)).frame(height: 0.5)
+                    ForEach(Array(tracks.enumerated()), id: \.offset) { index, track in
+                        TrackRow(track: track, context: tracks, contextIndex: index, playlistStyle: true,
+                            removeFromPlaylist: editable ? { store.removeTrack(at: index, from: collection) } : nil)
+                    }
                 }
+                if tracks.isEmpty { EmptyMessage(symbol: "music.note.list", title: "No songs", detail: "Add songs to this playlist from a song’s menu.") }
+                Text("\(tracks.count) songs").font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text("\(store.tracks(in: collection).count) songs").font(.footnote).foregroundStyle(Color.quiet)
-        }.accessibilityElement(children: .contain).accessibilityIdentifier("local-collection-detail")
-    }
-    private var art: some View { PlaylistArtwork(tracks: store.tracks(in: collection)).clipShape(RoundedRectangle(cornerRadius: 15)) }
-    private var heading: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("PLAYLIST").font(.system(size: 10, weight: .bold)).tracking(1.5).foregroundStyle(Color.bitChord)
-            Text(collection.title).font(.system(size: 30, weight: .bold)).tracking(-0.8)
-            Text(collection.subtitle).font(.subheadline).foregroundStyle(Color.quiet)
-            HStack(spacing: 12) {
-                Button { store.playCollection(collection) } label: { Label("Play", systemImage: "play.fill").frame(minWidth: 80).padding(12).background(Color.bitChord, in: Capsule()).foregroundStyle(Color.paper) }.buttonStyle(.plain)
-                Button { store.playCollection(collection, shuffle: true) } label: { Label("Shuffle", systemImage: "shuffle").padding(12).background(Color.bitChord.opacity(0.09), in: Capsule()).foregroundStyle(Color.bitChord) }.buttonStyle(.plain)
-            }.font(.system(size: 13, weight: .semibold)).padding(.top, 6)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .contain).accessibilityIdentifier("local-collection-detail")
     }
 }
 

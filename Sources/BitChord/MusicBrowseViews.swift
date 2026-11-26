@@ -207,8 +207,9 @@ struct CatalogItemRow: View {
     var context: [Track] = []
     var contextIndex: Int?
     var playAction: (() -> Void)? = nil
+    var detailStyle = false
     var body: some View {
-        if let track = item.track { TrackRow(track: track, context: context, contextIndex: contextIndex, playAction: playAction) }
+        if let track = item.track { TrackRow(track: track, context: context, contextIndex: contextIndex, playAction: playAction, playlistStyle: detailStyle) }
         else {
             Button { Task { await store.music.open(item) } } label: {
                 HStack(spacing: 12) {
@@ -228,6 +229,7 @@ struct CatalogItemRow: View {
 
 struct CatalogRows: View {
     let items: [MusicItem]
+    var detailStyle = false
     var play: ((Int) -> Void)? = nil
     var body: some View {
         let tracks = items.compactMap(\.track)
@@ -235,7 +237,7 @@ struct CatalogRows: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 let trackIndex = items.prefix(index).compactMap(\.track).count
                 CatalogItemRow(item: item, context: tracks, contextIndex: item.track != nil ? trackIndex : nil,
-                               playAction: play.map { action in { action(trackIndex) } })
+                               playAction: play.map { action in { action(trackIndex) } }, detailStyle: detailStyle)
             }
         }
     }
@@ -300,7 +302,6 @@ struct MusicSearchPage: View {
 struct MusicDetailPage: View {
     @EnvironmentObject private var store: MusicStore
     @ObservedObject var music: YouTubeMusicStore
-    var compactPlaylist = false
     @ViewState private var newTitle = ""
     @ViewState private var renaming = false
     @ViewState private var deleting = false
@@ -308,16 +309,13 @@ struct MusicDetailPage: View {
     @ViewState private var mutating = false
     @ViewState private var reordering = false
     var body: some View {
-        Group {
-            if compactPlaylist {
-                MusicPlaylistDetail(music: music, preparing: preparing,
-                    play: { page, shuffle in play(page, shuffle: shuffle) },
-                    playTrack: { page, index in play(page, shuffle: false, selected: index) },
-                    download: download) {
-                        if let page = music.detail { playlistActions(page) }
-                    }
-            } else { standardDetail }
-        }.alert("Rename playlist", isPresented: $renaming) {
+        MusicCatalogDetail(music: music, preparing: preparing, mutating: mutating,
+            play: { page, shuffle in play(page, shuffle: shuffle) },
+            playTrack: { page, index in play(page, shuffle: false, selected: index) },
+            download: download, subscribe: subscribe) {
+                if let page = music.detail { playlistActions(page) }
+            }
+        .alert("Rename playlist", isPresented: $renaming) {
             TextField("Name", text: $newTitle)
             Button("Cancel", role: .cancel) { }
             Button("Save") { rename() }.disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -327,47 +325,6 @@ struct MusicDetailPage: View {
         .sheet(isPresented: $reordering) { MusicPlaylistOrderView(music: music).environmentObject(store) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("catalog-detail-\(music.detailItem?.kind.lowercased() ?? "collection")")
-    }
-    private var standardDetail: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            if music.detailLoading { CatalogLoadingView(style: .detail) }
-            if let error = music.detailError { CatalogErrorView(message: error) { if let item = music.detailItem { Task { await music.open(item) } } } }
-            if let page = music.detail {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .bottom, spacing: 25) { art(page).frame(width: 220, height: 220); heading(page) }
-                    VStack(alignment: .leading, spacing: 18) { art(page).frame(height: 260); heading(page) }
-                }
-                if !page.description.isEmpty { Text(page.description).font(.subheadline).foregroundStyle(.secondary).lineLimit(6) }
-                CatalogRows(items: page.items) { index in play(page, shuffle: false, selected: index) }
-                if page.continuation != nil {
-                    Button(music.loadingMore ? "Loading…" : "Load more songs") { Task { await music.moreDetail() } }.disabled(music.loadingMore).buttonStyle(.bordered)
-                }
-                ForEach(page.shelves) { MusicShelfView(shelf: $0) }
-            }
-        }
-    }
-    private func art(_ page: MusicPage) -> some View { MusicArtwork(url: page.artworkURL).aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: music.detailItem?.kind == "Artist" ? 130 : 14)) }
-    private func heading(_ page: MusicPage) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(music.detailItem?.kind.uppercased() ?? "COLLECTION").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            Text(page.title).font(.largeTitle.bold())
-            Text(page.subtitle).font(.subheadline).foregroundStyle(.secondary)
-            HStack(spacing: 12) {
-                if !page.tracks.isEmpty {
-                    Button { play(page, shuffle: false) } label: { Label(preparing ? "Loading…" : "Play", systemImage: "play.fill") }.buttonStyle(.borderedProminent).disabled(preparing)
-                    Button { play(page, shuffle: true) } label: { Label("Shuffle", systemImage: "shuffle") }.buttonStyle(.bordered).disabled(preparing)
-                    Button { download(page) } label: { Image(systemName: "arrow.down.circle").font(.title2) }.buttonStyle(.plain).disabled(preparing).accessibilityLabel("Download all songs")
-                }
-                if let subscription = page.subscription {
-                    Button(subscription.subscribed ? "Subscribed" : "Subscribe") { subscribe(subscription) }.buttonStyle(.bordered).disabled(mutating)
-                }
-                if page.libraryState != nil || page.editable {
-                    Menu {
-                        playlistActions(page)
-                    } label: { Image(systemName: "ellipsis.circle").font(.title2) }.menuStyle(.borderlessButton).fixedSize().disabled(mutating)
-                }
-            }
-        }.frame(maxWidth: .infinity, alignment: .leading)
     }
     @ViewBuilder private func playlistActions(_ page: MusicPage) -> some View {
         if let state = page.libraryState {

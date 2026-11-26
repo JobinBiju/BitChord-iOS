@@ -195,25 +195,27 @@ struct MusicReplayView: View {
 /// scroll position. Missing IDs present catalog search results to choose from.
 private struct ReplayBrowsePage: View {
     @EnvironmentObject private var store: MusicStore
+    @Environment(\.dismiss) private var dismiss
     let item: MusicItem
     let api: YouTubeMusicClient
     @ViewState private var page: MusicPage?
     @ViewState private var failure: String?
     @ViewState private var loading = false
+    @ViewState private var preparing = false
+    private var shareURL: URL? { MusicCollectionLink.url(for: item, page: page) }
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+        MusicCollectionDetail(title: page?.title.isEmpty == false ? page!.title : item.title,
+            subtitle: page?.creator ?? page?.subtitle ?? item.subtitle, kind: item.kind,
+            description: page?.description ?? "", showsNavigation: false,
+            showsHeader: item.browseID != nil && page != nil, canPlay: !(page?.tracks.isEmpty ?? true), preparing: preparing,
+            back: { dismiss() }, play: { shuffle in
+                withTracks { tracks in store.play(shuffle ? tracks.shuffled() : tracks, at: 0) }
+            }, download: { withTracks { store.download($0) } }) {
+                if FixtureCatalog.enabled { Artwork(index: 1) }
+                else { MusicArtwork(url: page?.artworkURL ?? item.artworkURL, symbol: item.kind == "Artist" ? "person.fill" : "music.note.list") }
+            } actions: { EmptyView() } contents: {
                 if let page {
-                    if item.browseID != nil {
-                        HStack(alignment: .bottom, spacing: 20) {
-                            MusicArtwork(url: page.artworkURL ?? item.artworkURL).frame(width: 120, height: 120).clipShape(RoundedRectangle(cornerRadius: 14))
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(page.title.isEmpty ? item.title : page.title).font(.title2.bold())
-                                Text(page.subtitle).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
-                        if !page.description.isEmpty { Text(page.description).font(.subheadline).foregroundStyle(.secondary).lineLimit(6) }
-                    } else { Text("Choose a matching \(item.kind.lowercased())").font(.headline) }
+                    if item.browseID == nil { Text("Choose a matching \(item.kind.lowercased())").font(.headline) }
                     rows(page.items, tracks: page.tracks)
                     ForEach(page.shelves) { shelf in
                         Text(shelf.title).font(.title2.bold())
@@ -224,14 +226,27 @@ private struct ReplayBrowsePage: View {
                 }
                 if loading { ProgressView().frame(maxWidth: .infinity) }
                 if let failure { CatalogErrorView(message: failure) { Task { await load(more: page != nil) } } }
-            }.padding(22)
-        }.navigationTitle(item.title).task { await load() }
+            }
+            .navigationTitle(item.browseID == nil ? item.title : "")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    if let shareURL { ShareLink(item: shareURL) { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("Share \(item.kind.lowercased())") }
+                }
+            }
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            #endif
+            .preferredColorScheme(.dark)
+            .task { await load() }
     }
     private func rows(_ items: [MusicItem], tracks: [Track]) -> some View {
-        VStack(spacing: 14) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, row in
+        VStack(spacing: 0) {
+            Rectangle().fill(.white.opacity(0.16)).frame(height: 0.5)
+            ForEach(Array(items.enumerated()), id: \.offset) { index, row in
                 if let track = row.track {
-                    Button { store.play(track, among: tracks) } label: { label(row) }.buttonStyle(.plain)
+                    Button { store.play(tracks, at: items.prefix(index).compactMap(\.track).count) } label: { label(row) }.buttonStyle(.plain)
+                        .accessibilityLabel("Play \(track.title)")
                 } else if row.browseID != nil {
                     NavigationLink(value: row) { label(row) }.buttonStyle(.plain)
                 }
@@ -241,10 +256,23 @@ private struct ReplayBrowsePage: View {
     private func label(_ row: MusicItem) -> some View {
         HStack(spacing: 12) {
             MusicArtwork(url: row.artworkURL).frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 4) { Text(row.title).font(.headline).lineLimit(2); Text(row.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            VStack(alignment: .leading, spacing: 4) { Text(row.title).font(.body).lineLimit(1); Text(row.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: row.track == nil ? "chevron.right" : "play.fill").font(.caption).foregroundStyle(.secondary)
-        }.contentShape(Rectangle())
+        }.padding(.vertical, 5).contentShape(Rectangle())
+            .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.16)).frame(height: 0.5).padding(.leading, 60) }
+    }
+    private func withTracks(_ action: @escaping ([Track]) -> Void) {
+        guard let page, !preparing else { return }
+        preparing = true
+        Task {
+            defer { preparing = false }
+            do {
+                let tracks = page.continuation != nil && item.browseID != nil ? try await store.music.allDetailTracks(for: item) : page.tracks
+                try Task.checkCancellation()
+                action(tracks)
+            } catch { failure = error.localizedDescription }
+        }
     }
     private func load(more: Bool = false) async {
         guard !loading else { return }

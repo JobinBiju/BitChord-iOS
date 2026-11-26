@@ -87,6 +87,10 @@ import XCTest
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.otherElements["catalog-detail-artist"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["Settings"].exists)
+        XCTAssertTrue(app.buttons["Share artist"].isHittable)
+        XCTAssertEqual(app.staticTexts["artist-title"].frame.midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        capture("47-artist-detail")
         let window = app.windows.firstMatch
         func swipeBack() {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.45)).press(forDuration: 0.05,
@@ -102,6 +106,45 @@ import XCTest
         swipeBack()
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Back"].exists)
+    }
+
+    func testAlbumAndLocalCollectionPresentation() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-screenshots", "--ui-collection-style"]
+        app.launchEnvironment["BITCHORD_UI_TEST_SESSION"] = UUID().uuidString
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["Play album"].waitForExistence(timeout: 15))
+        let window = app.windows.firstMatch.frame
+        let title = app.staticTexts["album-title"]
+        XCTAssertEqual(title.frame.midX, window.midX, accuracy: 2)
+        XCTAssertTrue(window.contains(title.frame))
+        XCTAssertTrue(app.buttons["Share album"].isHittable)
+        XCTAssertFalse(app.buttons["Settings"].exists)
+        XCTAssertLessThan(app.buttons["Shuffle album"].frame.midX, app.buttons["Play album"].frame.midX)
+        capture("48-album-detail")
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.otherElements["local-collection-detail"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["playlist-title"].frame.midX, window.midX, accuracy: 2)
+        XCTAssertTrue(app.buttons["Play playlist"].isHittable)
+        XCTAssertFalse(app.buttons["Settings"].exists)
+        capture("49-local-playlist-detail")
+        for _ in 0..<5 {
+            if app.buttons["collection-track-2"].isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.buttons["collection-track-2"].isHittable)
+        app.buttons["collection-track-actions-1"].tap()
+        app.buttons["Remove from Playlist"].tap()
+        XCTAssertTrue(app.buttons["collection-track-2"].waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["collection-track-1"].exists)
+        XCTAssertTrue(app.staticTexts["2 songs"].exists)
+        capture("50-local-playlist-after-removal")
+        XCTAssertTrue(app.buttons["Back"].isHittable)
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
     }
 
     func testPlaylistPresentationAndPlayback() {
@@ -173,6 +216,8 @@ import XCTest
         capture("42-replay-charts")
         album.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "OK Computer")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play album"].isHittable)
+        XCTAssertTrue(app.buttons["Share album"].isHittable)
         capture("43-replay-album")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(periods.waitForExistence(timeout: 5))
@@ -535,7 +580,12 @@ import XCTest
         XCTAssertTrue(player.sliders["Volume"].waitForExistence(timeout: 5))
         player.sliders["Volume"].adjust(toNormalizedSliderPosition: 0)
         app.buttons["Show queue"].tap()
-        app.buttons["Clear"].tap()
+        let removals = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove ' AND label ENDSWITH ' from queue'"))
+        for _ in 0..<20 {
+            if !removals.firstMatch.exists { break }
+            removals.firstMatch.tap()
+        }
+        XCTAssertEqual(removals.count, 0)
         app.buttons["Close player"].tap()
 
         app.buttons["Library"].tap()
